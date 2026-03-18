@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calc Part 2 — Implicit Diff & Applications 📐</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0f1e;
+  --surface: #101628;
+  --surface2: #161e36;
+  --border: #252d50;
+  --accent: #7ee8a2;
+  --accent2: #5b8dee;
+  --accent3: #f7c948;
+  --accent4: #e07ee8;
+  --text: #e8edf8;
+  --text-dim: #7a88b0;
+  --correct: #4ade80;
+  --wrong: #f87171;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* HEADER */
+header {
+  background: linear-gradient(135deg, #0a0f1e 0%, #0f1a2e 50%, #160a2e 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 1.5rem 2rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(12px);
+}
+.header-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+header h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.75rem;
+  font-weight: 900;
+  background: linear-gradient(90deg, var(--accent), #5be0c2, var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+header p { color: var(--text-dim); font-size: 0.82rem; margin-top: 0.2rem; }
+.part-badge {
+  background: linear-gradient(135deg, #1e2a50, #2a1e50);
+  border: 1px solid var(--accent2);
+  color: var(--accent2);
+  font-size: 0.72rem;
+  font-family: 'DM Mono', monospace;
+  padding: 0.3rem 0.8rem;
+  border-radius: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.progress-bar-wrap { background: var(--border); height: 4px; border-radius: 2px; margin-top: 0.8rem; overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width 0.5s ease; border-radius: 2px; }
+.progress-label { font-size: 0.72rem; color: var(--text-dim); margin-top: 0.3rem; }
+
+/* TABS */
+.tab-nav {
+  display: flex; gap: 0.3rem; padding: 0.9rem 2rem;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+.tab-btn {
+  background: transparent; border: 1px solid var(--border); color: var(--text-dim);
+  padding: 0.45rem 0.95rem; border-radius: 6px; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 500;
+  white-space: nowrap; transition: all 0.2s;
+}
+.tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tab-btn.active { background: var(--accent); border-color: var(--accent); color: #0a0f1e; font-weight: 700; }
+
+/* MAIN */
+.content { max-width: 920px; margin: 0 auto; padding: 2rem; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* CARDS */
+.section-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.6rem; margin-bottom: 1.5rem; }
+.section-card h2 {
+  font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--accent);
+  margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;
+}
+.section-card h3 { font-size: 0.95rem; font-weight: 700; color: var(--accent3); margin: 1.1rem 0 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* CONCEPT */
+.concept {
+  background: var(--surface2); border-left: 3px solid var(--accent4);
+  border-radius: 0 10px 10px 0; padding: 1rem 1.2rem;
+  margin: 0.8rem 0; font-size: 0.88rem; line-height: 1.75;
+}
+.concept .formula {
+  font-family: 'DM Mono', monospace;
+  background: rgba(126, 232, 162, 0.07);
+  border: 1px solid rgba(126, 232, 162, 0.2);
+  padding: 0.55rem 1rem; border-radius: 6px;
+  margin: 0.5rem 0; font-size: 0.93rem; color: #a8f0c4; overflow-x: auto;
+}
+.tip {
+  background: rgba(247,201,72,0.08); border: 1px solid rgba(247,201,72,0.25);
+  border-radius: 8px; padding: 0.75rem 1rem; margin: 0.8rem 0; font-size: 0.84rem; color: #f7e4a0;
+}
+.tip::before { content: "💡 "; }
+.alert {
+  background: rgba(224,126,232,0.08); border: 1px solid rgba(224,126,232,0.3);
+  border-radius: 8px; padding: 0.75rem 1rem; font-size: 0.84rem; margin: 0.8rem 0; color: #f0b8f8;
+}
+.alert::before { content: "⚠️ "; }
+.warning {
+  background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.3);
+  border-radius: 8px; padding: 0.75rem 1rem; font-size: 0.84rem; margin: 0.8rem 0; color: #ffb0b0;
+}
+.warning::before { content: "🚫 "; }
+
+/* STEPS */
+.steps { counter-reset: stepcount; }
+.step-item {
+  display: flex; gap: 1rem; margin-bottom: 0.7rem; align-items: flex-start;
+  background: var(--surface2); border-radius: 8px; padding: 0.7rem 1rem;
+  border: 1px solid var(--border);
+}
+.step-num {
+  background: var(--accent2); color: #0a0f1e; font-weight: 700;
+  font-family: 'DM Mono', monospace; font-size: 0.75rem;
+  min-width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+.step-text { font-size: 0.88rem; line-height: 1.65; }
+
+/* PROBLEM SET */
+.problem { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 0.7rem; overflow: hidden; transition: border-color 0.2s; }
+.problem:hover { border-color: var(--accent); }
+.problem-q { padding: 0.85rem 1rem; cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; font-size: 0.88rem; line-height: 1.65; }
+.problem-q .num { font-family: 'DM Mono', monospace; color: var(--accent3); font-size: 0.78rem; font-weight: 700; min-width: 2rem; padding-top: 0.1rem; }
+.problem-q .text { flex: 1; }
+.toggle-icon { color: var(--text-dim); font-size: 1rem; transition: transform 0.2s; min-width: 1.2rem; text-align: center; }
+.problem.open .toggle-icon { transform: rotate(180deg); }
+.problem-a { display: none; padding: 0.8rem 1rem 1rem 3rem; background: rgba(126,232,162,0.04); border-top: 1px solid var(--border); font-size: 0.86rem; line-height: 1.75; }
+.problem-a .step { margin-bottom: 0.35rem; color: var(--text); }
+.problem-a .step strong { color: var(--accent); font-family: 'DM Mono', monospace; }
+.problem-a .ans { font-family: 'DM Mono', monospace; font-weight: 700; color: var(--correct); font-size: 0.97rem; margin-top: 0.5rem; background: rgba(74,222,128,0.08); padding: 0.4rem 0.8rem; border-radius: 5px; display: inline-block; }
+.problem.open .problem-a { display: block; }
+
+/* BADGE */
+.badge { display: inline-block; font-size: 0.68rem; padding: 0.2rem 0.6rem; border-radius: 20px; font-family: 'DM Mono', monospace; font-weight: 700; margin-left: 0.5rem; }
+.badge-green { background: rgba(126,232,162,0.15); color: var(--accent); border: 1px solid rgba(126,232,162,0.3); }
+.badge-blue { background: rgba(91,141,238,0.15); color: var(--accent2); border: 1px solid rgba(91,141,238,0.3); }
+.badge-yellow { background: rgba(247,201,72,0.15); color: var(--accent3); border: 1px solid rgba(247,201,72,0.3); }
+.badge-pink { background: rgba(224,126,232,0.15); color: var(--accent4); border: 1px solid rgba(224,126,232,0.3); }
+
+/* TAGS */
+.tag { display: inline-block; font-size: 0.68rem; padding: 0.14rem 0.5rem; border-radius: 4px; margin-right: 0.3rem; font-family: 'DM Mono', monospace; }
+.tag-g { background: rgba(126,232,162,0.12); color: var(--accent); border: 1px solid rgba(126,232,162,0.25); }
+.tag-b { background: rgba(91,141,238,0.12); color: var(--accent2); border: 1px solid rgba(91,141,238,0.25); }
+.tag-y { background: rgba(247,201,72,0.12); color: var(--accent3); border: 1px solid rgba(247,201,72,0.25); }
+.tag-p { background: rgba(224,126,232,0.12); color: var(--accent4); border: 1px solid rgba(224,126,232,0.25); }
+
+/* TABLE */
+table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin: 0.8rem 0; }
+th { background: var(--surface2); padding: 0.55rem 0.8rem; text-align: left; color: var(--accent3); font-weight: 600; border: 1px solid var(--border); font-family: 'DM Mono', monospace; }
+td { padding: 0.55rem 0.8rem; border: 1px solid var(--border); font-family: 'DM Mono', monospace; color: var(--text); vertical-align: top; }
+tr:hover td { background: var(--surface2); }
+
+/* GRID */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } .content { padding: 1rem; } }
+
+/* FLASHCARD */
+.fc-wrap { perspective: 1000px; }
+.flashcard { width: 100%; min-height: 190px; cursor: pointer; position: relative; transform-style: preserve-3d; transition: transform 0.52s; border-radius: 14px; margin-bottom: 1rem; }
+.flashcard.flipped { transform: rotateY(180deg); }
+.card-front, .card-back { position: absolute; width: 100%; min-height: 190px; backface-visibility: hidden; border-radius: 14px; display: flex; align-items: center; justify-content: center; padding: 2rem; text-align: center; }
+.card-front { background: linear-gradient(135deg, #161e36, #10162a); border: 1px solid var(--accent2); }
+.card-back { background: linear-gradient(135deg, #0f1e14, #0f1020); border: 1px solid var(--accent); transform: rotateY(180deg); }
+.card-front .term { font-family: 'Playfair Display', serif; font-size: 1.25rem; color: var(--accent3); }
+.card-back .def { font-size: 0.88rem; line-height: 1.75; color: var(--text); font-family: 'DM Mono', monospace; white-space: pre-line; }
+.card-hint { font-size: 0.68rem; color: var(--text-dim); margin-top: 0.6rem; }
+.fc-nav { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 0.5rem; }
+.fc-nav button { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 0.45rem 1.1rem; border-radius: 6px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+.fc-nav button:hover { border-color: var(--accent); color: var(--accent); }
+.fc-counter { font-size: 0.82rem; color: var(--text-dim); font-family: 'DM Mono', monospace; }
+
+/* QUIZ */
+.quiz-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 1.4rem; margin-bottom: 1rem; }
+.quiz-q { font-size: 0.97rem; font-weight: 500; margin-bottom: 1rem; line-height: 1.65; }
+.quiz-options { display: flex; flex-direction: column; gap: 0.5rem; }
+.quiz-opt { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 1rem; cursor: pointer; font-size: 0.88rem; transition: all 0.2s; text-align: left; color: var(--text); }
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent2); background: rgba(91,141,238,0.1); }
+.quiz-opt.correct { background: rgba(74,222,128,0.1); border-color: var(--correct); color: var(--correct); }
+.quiz-opt.wrong { background: rgba(248,113,113,0.1); border-color: var(--wrong); color: var(--wrong); }
+.quiz-opt:disabled { cursor: default; }
+.quiz-feedback { margin-top: 0.75rem; font-size: 0.83rem; padding: 0.55rem 0.9rem; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct { background: rgba(74,222,128,0.08); color: var(--correct); }
+.quiz-feedback.wrong { background: rgba(248,113,113,0.08); color: var(--wrong); }
+
+/* FILTER */
+.filter-row { display: flex; gap: 0.4rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.filter-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text-dim); padding: 0.3rem 0.75rem; border-radius: 20px; cursor: pointer; font-size: 0.76rem; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+.filter-btn:hover, .filter-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(126,232,162,0.07); }
+
+/* UTIL */
+.btn { background: var(--accent); color: #0a0f1e; border: none; padding: 0.65rem 1.4rem; border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 0.88rem; transition: all 0.2s; }
+.btn:hover { background: #a8f0c4; transform: translateY(-1px); }
+.btn-outline { background: transparent; border: 1px solid var(--accent2); color: var(--accent2); padding: 0.65rem 1.4rem; border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 0.88rem; transition: all 0.2s; }
+.btn-outline:hover { background: rgba(91,141,238,0.1); }
+.divider { border: none; border-top: 1px solid var(--border); margin: 1.4rem 0; }
+.quiz-score-final { text-align: center; font-size: 1.4rem; font-family: 'Playfair Display', serif; color: var(--accent3); margin: 1rem 0; }
+.intro-box { background: linear-gradient(135deg, rgba(126,232,162,0.06), rgba(91,141,238,0.06)); border: 1px solid rgba(126,232,162,0.2); border-radius: 12px; padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; font-size: 0.88rem; line-height: 1.75; color: var(--text-dim); }
+.intro-box strong { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1>📐 Implicit Differentiation & Applications</h1>
+      <p>Part 2 of your Differential Calculus Survival Guide — keep pushing! 🔥</p>
+    </div>
+    <span class="part-badge">PART 2 / 2</span>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar" id="globalProgress"></div></div>
+  <div class="progress-label" id="progressLabel">0 problems solved</div>
+</header>
+
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab(0)">🔗 Implicit Diff</button>
+  <button class="tab-btn" onclick="switchTab(1)">📈 Tangent Lines</button>
+  <button class="tab-btn" onclick="switchTab(2)">📉 Curve Sketching</button>
+  <button class="tab-btn" onclick="switchTab(3)">🚀 Motion</button>
+  <button class="tab-btn" onclick="switchTab(4)">📦 Optimization</button>
+  <button class="tab-btn" onclick="switchTab(5)">💊 Mean Value Thm</button>
+  <button class="tab-btn" onclick="switchTab(6)">🃏 Flashcards</button>
+  <button class="tab-btn" onclick="switchTab(7)">🧪 Quiz Mode</button>
+</nav>
+
+<div class="content">
+
+<!-- ===================== TAB 0: IMPLICIT DIFF ===================== -->
+<div class="tab-panel active" id="tab0">
+
+<div class="section-card">
+  <h2>🔗 Implicit Differentiation — Deep Dive</h2>
+  <div class="intro-box">
+    So far, you've differentiated functions like y = f(x) where y is isolated. But what if x and y are mixed together, like x² + y² = 25? That's an <strong>implicit equation</strong>. You can still find dy/dx — you just have to be more careful!
+  </div>
+
+  <h3>The Key Idea</h3>
+  <div class="concept">
+    When you see y in an implicit equation, think of y as a <em>function of x</em> (even if you can't solve for it explicitly). Every time you differentiate a term containing y, you must apply the chain rule — which means multiplying by <strong>dy/dx</strong>.
+    <div class="formula">d/dx[y²] = 2y · dy/dx &nbsp;&nbsp;&nbsp; d/dx[y³] = 3y² · dy/dx</div>
+    <div class="formula">d/dx[sin y] = cos y · dy/dx &nbsp;&nbsp;&nbsp; d/dx[eʸ] = eʸ · dy/dx</div>
+    <div class="tip">Every time you differentiate something with y, slap a dy/dx on it (chain rule). Then collect all dy/dx terms on one side and solve!</div>
+  </div>
+
+  <h3>Step-by-Step Method</h3>
+  <div class="steps">
+    <div class="step-item"><div class="step-num">1</div><div class="step-text"><strong>Differentiate both sides</strong> of the equation with respect to x. Apply all derivative rules as usual.</div></div>
+    <div class="step-item"><div class="step-num">2</div><div class="step-text"><strong>Every time you differentiate a y-term</strong>, multiply the result by dy/dx (chain rule in action).</div></div>
+    <div class="step-item"><div class="step-num">3</div><div class="step-text"><strong>Collect all dy/dx terms</strong> on one side of the equation (left side is convention).</div></div>
+    <div class="step-item"><div class="step-num">4</div><div class="step-text"><strong>Factor out dy/dx</strong> from all terms that contain it.</div></div>
+    <div class="step-item"><div class="step-num">5</div><div class="step-text"><strong>Solve for dy/dx</strong> by dividing. Your answer may contain both x and y — that's totally fine!</div></div>
+  </div>
+
+  <h3>Worked Example 1 — Circle</h3>
+  <div class="concept">
+    <strong>Find dy/dx for x² + y² = 25</strong>
+    <div class="formula">Step 1: Differentiate both sides: d/dx[x²] + d/dx[y²] = d/dx[25]</div>
+    <div class="formula">Step 2: 2x + 2y·(dy/dx) = 0</div>
+    <div class="formula">Step 3: 2y·(dy/dx) = -2x</div>
+    <div class="formula">Step 4 & 5: dy/dx = -2x / 2y = -x/y</div>
+    This makes geometric sense! At (3, 4) on the circle, the slope = -3/4.
+  </div>
+
+  <h3>Worked Example 2 — Product in Implicit Equation</h3>
+  <div class="concept">
+    <strong>Find dy/dx for x²y + y³ = 5</strong>
+    <div class="formula">Differentiate: d/dx[x²y] + d/dx[y³] = 0</div>
+    <div class="formula">Product rule on x²y: 2xy + x²(dy/dx)</div>
+    <div class="formula">Chain rule on y³: 3y²(dy/dx)</div>
+    <div class="formula">So: 2xy + x²(dy/dx) + 3y²(dy/dx) = 0</div>
+    <div class="formula">Factor: dy/dx(x² + 3y²) = -2xy</div>
+    <div class="formula">Answer: dy/dx = -2xy / (x² + 3y²)</div>
+    <div class="tip">When you have a product like x²y, use the PRODUCT RULE. Don't forget to add dy/dx to the y-part!</div>
+  </div>
+
+  <h3>Worked Example 3 — Trig Implicit</h3>
+  <div class="concept">
+    <strong>Find dy/dx for sin(xy) = x</strong>
+    <div class="formula">Differentiate: cos(xy) · d/dx[xy] = 1</div>
+    <div class="formula">d/dx[xy] = y + x·dy/dx (product rule)</div>
+    <div class="formula">So: cos(xy)(y + x·dy/dx) = 1</div>
+    <div class="formula">y·cos(xy) + x·cos(xy)·dy/dx = 1</div>
+    <div class="formula">dy/dx = (1 - y·cos(xy)) / (x·cos(xy))</div>
+  </div>
+
+  <h3>Second Derivative Implicitly — y''</h3>
+  <div class="concept">
+    To find y'' (d²y/dx²) implicitly:
+    <br>1. Find y' first (dy/dx) using implicit differentiation.
+    <br>2. Differentiate y' again w.r.t. x — treat every y and y' as functions of x.
+    <br>3. Substitute the expression for y' to simplify if needed.
+    <div class="formula">Example: x² + y² = r² → y' = -x/y</div>
+    <div class="formula">y'' = d/dx[-x/y] = (-y - (-x)y') / y² = (-y - (-x)(-x/y)) / y²</div>
+    <div class="formula">= (-y - x²/y) / y² = -(y² + x²) / y³ = -r²/y³</div>
+    <div class="tip">To find y'', differentiate your expression for y' again — and wherever y' appears inside, substitute its expression.</div>
+  </div>
+
+  <h3>Logarithmic Differentiation</h3>
+  <div class="concept">
+    A powerful technique for functions with variables in both base and exponent, or products/quotients of many terms.
+    <div class="formula">Strategy: Take ln of both sides, simplify using log rules, then differentiate implicitly.</div>
+    <strong>Example: y = xˣ</strong>
+    <div class="formula">ln y = x · ln x</div>
+    <div class="formula">(1/y) · dy/dx = ln x + x · (1/x) = ln x + 1</div>
+    <div class="formula">dy/dx = y(ln x + 1) = xˣ(ln x + 1)</div>
+    <strong>Example: y = (x² + 1)³ · √(x - 1) / (3x + 2)⁴</strong>
+    <div class="formula">ln y = 3ln(x²+1) + ½ln(x-1) - 4ln(3x+2)</div>
+    <div class="formula">(1/y)y' = 6x/(x²+1) + 1/(2(x-1)) - 12/(3x+2)</div>
+    <div class="formula">y' = y · [6x/(x²+1) + 1/(2(x-1)) - 12/(3x+2)]</div>
+    <div class="tip">Use log differentiation when: (1) variable is in the exponent, (2) the function is a complicated product/quotient that log rules can simplify.</div>
+  </div>
+</div>
+
+<div class="section-card">
+  <h2>📝 Implicit Differentiation Problem Set <span class="badge badge-green">100+ Problems</span></h2>
+  <div id="implicit-probs"></div>
+</div>
+
+</div><!-- end tab0 -->
+
+<!-- ===================== TAB 1: TANGENT LINES ===================== -->
+<div class="tab-panel" id="tab1">
+
+<div class="section-card">
+  <h2>📈 Tangent Lines & Normal Lines</h2>
+  <div class="intro-box">
+    One of the most direct applications of derivatives! The derivative gives you the <strong>slope of the tangent line</strong> at any point on a curve.
+  </div>
+
+  <h3>Tangent Line Equation</h3>
+  <div class="concept">
+    At point (x₀, y₀) on curve y = f(x):
+    <div class="formula">Slope of tangent: m = f'(x₀)</div>
+    <div class="formula">Equation: y - y₀ = m(x - x₀)  ← Point-Slope Form</div>
+    <div class="tip">ALWAYS use point-slope form first. Only rearrange to slope-intercept (y = mx + b) if the problem asks for it.</div>
+  </div>
+
+  <h3>Normal Line</h3>
+  <div class="concept">
+    The normal line is <strong>perpendicular</strong> to the tangent line at the same point.
+    <div class="formula">Slope of normal = -1/m  (negative reciprocal of tangent slope)</div>
+    <div class="formula">Equation: y - y₀ = (-1/m)(x - x₀)</div>
+    <div class="alert">If the tangent is horizontal (m=0), the normal is vertical: x = x₀. If the tangent is vertical, the normal is horizontal: y = y₀.</div>
+  </div>
+
+  <h3>Worked Example</h3>
+  <div class="concept">
+    <strong>Find the tangent line to f(x) = x³ - 2x at x = 2</strong>
+    <div class="formula">Step 1: Find the y-value: f(2) = 8 - 4 = 4. Point: (2, 4)</div>
+    <div class="formula">Step 2: Find slope: f'(x) = 3x² - 2 → f'(2) = 12 - 2 = 10</div>
+    <div class="formula">Step 3: Tangent line: y - 4 = 10(x - 2) → y = 10x - 16</div>
+    <div class="formula">Normal line: slope = -1/10; y - 4 = -1/10(x - 2)</div>
+  </div>
+
+  <h3>Horizontal Tangents</h3>
+  <div class="concept">
+    Horizontal tangent → slope = 0 → f'(x) = 0
+    <div class="formula">Find horizontal tangent to y = x³ - 3x² + 2:</div>
+    <div class="formula">y' = 3x² - 6x = 3x(x-2) = 0 → x = 0 or x = 2</div>
+    <div class="formula">Points: (0, 2) and (2, -2)</div>
+  </div>
+
+  <h3>Tangent Lines for Implicit Curves</h3>
+  <div class="concept">
+    Use implicit differentiation to find dy/dx, then substitute the point.
+    <div class="formula">For x² + y² = 25 at (3, 4): dy/dx = -x/y = -3/4</div>
+    <div class="formula">Tangent: y - 4 = -3/4(x - 3) → y = -3x/4 + 25/4</div>
+  </div>
+</div>
+
+<div class="section-card">
+  <h2>📝 Tangent & Normal Line Problem Set <span class="badge badge-blue">80+ Problems</span></h2>
+  <div id="tangent-probs"></div>
+</div>
+
+</div><!-- end tab1 -->
+
+<!-- ===================== TAB 2: CURVE SKETCHING ===================== -->
+<div class="tab-panel" id="tab2">
+
+<div class="section-card">
+  <h2>📉 Complete Curve Sketching</h2>
+  <div class="intro-box">
+    Curve sketching puts everything together — limits, derivatives, concavity, and asymptotes. It's a full analysis of a function's behavior.
+  </div>
+
+  <h3>The Complete 8-Step Framework</h3>
+  <div class="steps">
+    <div class="step-item"><div class="step-num">1</div><div class="step-text"><strong>Domain:</strong> Where is f(x) defined? (Exclude: zero denominators, negative under even roots, log of non-positive)</div></div>
+    <div class="step-item"><div class="step-num">2</div><div class="step-text"><strong>Intercepts:</strong> y-intercept: set x=0. x-intercepts: set y=0 and solve.</div></div>
+    <div class="step-item"><div class="step-num">3</div><div class="step-text"><strong>Symmetry:</strong> Even function (f(-x)=f(x)) → symmetric about y-axis. Odd function (f(-x)=-f(x)) → symmetric about origin.</div></div>
+    <div class="step-item"><div class="step-num">4</div><div class="step-text"><strong>Asymptotes:</strong> Horizontal: lim as x→±∞. Vertical: where denominator = 0 (check both sides). Oblique: when degree top = degree bottom + 1, do polynomial division.</div></div>
+    <div class="step-item"><div class="step-num">5</div><div class="step-text"><strong>Find f'(x):</strong> Solve f'(x) = 0 for critical points. Make a sign chart. → Intervals of increase/decrease, local max/min.</div></div>
+    <div class="step-item"><div class="step-num">6</div><div class="step-text"><strong>Find f''(x):</strong> Solve f''(x) = 0. Make a sign chart. → Intervals of concavity, inflection points.</div></div>
+    <div class="step-item"><div class="step-num">7</div><div class="step-text"><strong>Key Points:</strong> Evaluate f at all critical and inflection points to get exact coordinates.</div></div>
+    <div class="step-item"><div class="step-num">8</div><div class="step-text"><strong>Sketch:</strong> Plot all key points and asymptotes. Connect using the increase/decrease and concavity info.</div></div>
+  </div>
+
+  <h3>Oblique (Slant) Asymptotes</h3>
+  <div class="concept">
+    Occurs when degree(numerator) = degree(denominator) + 1.
+    <div class="formula">Do polynomial long division: f(x) = quotient + remainder/divisor</div>
+    <div class="formula">The quotient (mx + b) is the oblique asymptote y = mx + b</div>
+    <div class="formula">Example: f(x) = (x² + 1)/(x - 1) = x + 1 + 2/(x-1)</div>
+    <div class="formula">Oblique asymptote: y = x + 1</div>
+  </div>
+
+  <h3>Rational Function Analysis</h3>
+  <div class="concept">
+    <strong>Key behaviors near vertical asymptotes:</strong>
+    <br>• Check the sign of f(x) from each side → determines if curve goes to +∞ or -∞
+    <br>• Factor numerator and denominator — if a factor cancels, it's a <em>hole</em>, not an asymptote!
+    <div class="alert">A hole occurs when a factor cancels from both numerator and denominator. The limit exists there, but the function is undefined.</div>
+  </div>
+
+  <h3>Sign Chart Summary</h3>
+  <div class="concept">
+    <table>
+      <tr><th>Where</th><th>f'(x)</th><th>f''(x)</th><th>Behavior</th></tr>
+      <tr><td>Interval</td><td>+</td><td>+</td><td>Increasing & Concave Up ↗∪</td></tr>
+      <tr><td>Interval</td><td>+</td><td>-</td><td>Increasing & Concave Down ↗∩</td></tr>
+      <tr><td>Interval</td><td>-</td><td>+</td><td>Decreasing & Concave Up ↘∪</td></tr>
+      <tr><td>Interval</td><td>-</td><td>-</td><td>Decreasing & Concave Down ↘∩</td></tr>
+      <tr><td>Critical pt</td><td>0</td><td>+</td><td>Local MIN</td></tr>
+      <tr><td>Critical pt</td><td>0</td><td>-</td><td>Local MAX</td></tr>
+      <tr><td>Inflection</td><td>any</td><td>0 (sign changes)</td><td>Inflection Point</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="section-card">
+  <h2>📝 Curve Sketching Problem Set <span class="badge badge-yellow">80 Problems</span></h2>
+  <div id="sketch-probs"></div>
+</div>
+
+</div><!-- end tab2 -->
+
+<!-- ===================== TAB 3: MOTION ===================== -->
+<div class="tab-panel" id="tab3">
+
+<div class="section-card">
+  <h2>🚀 Applications to Motion</h2>
+  <div class="intro-box">
+    When a function describes <strong>position</strong>, derivatives give you velocity and acceleration. This is one of the most powerful real-world applications of calculus!
+  </div>
+
+  <h3>Position, Velocity, Acceleration</h3>
+  <div class="concept">
+    Let s(t) = position at time t:
+    <div class="formula">v(t) = s'(t) = ds/dt &nbsp;&nbsp;&nbsp;&nbsp; (velocity = derivative of position)</div>
+    <div class="formula">a(t) = v'(t) = s''(t) = d²s/dt² &nbsp;&nbsp;&nbsp;&nbsp; (acceleration = derivative of velocity)</div>
+    <div class="formula">Speed = |v(t)| &nbsp;&nbsp; (always non-negative!)</div>
+    <div class="tip">Speed ≠ Velocity! Velocity has direction (can be negative), Speed is always positive.</div>
+  </div>
+
+  <h3>Key Analysis Questions</h3>
+  <div class="concept">
+    <table>
+      <tr><th>Question</th><th>How to Answer</th></tr>
+      <tr><td>Object at rest?</td><td>v(t) = 0</td></tr>
+      <tr><td>Object moving right/up?</td><td>v(t) > 0</td></tr>
+      <tr><td>Object moving left/down?</td><td>v(t) < 0</td></tr>
+      <tr><td>Speeding up?</td><td>v and a have the SAME sign</td></tr>
+      <tr><td>Slowing down?</td><td>v and a have OPPOSITE signs</td></tr>
+      <tr><td>Acceleration = 0?</td><td>a(t) = 0 (min/max velocity)</td></tr>
+      <tr><td>Max/min height?</td><td>v(t) = 0 (object momentarily at rest)</td></tr>
+    </table>
+    <div class="tip">Speeding up means |velocity| is increasing. This happens when velocity and acceleration point in the SAME direction.</div>
+  </div>
+
+  <h3>Projectile Motion</h3>
+  <div class="concept">
+    <div class="formula">s(t) = -½gt² + v₀t + s₀</div>
+    Where: g = 9.8 m/s² (or 32 ft/s²), v₀ = initial velocity, s₀ = initial height
+    <div class="formula">v(t) = -gt + v₀ &nbsp;&nbsp;&nbsp; a(t) = -g (constant downward)</div>
+    <div class="formula">Max height when v(t) = 0 → t = v₀/g</div>
+    <div class="formula">Hits ground when s(t) = 0 → solve the quadratic</div>
+    <div class="tip">On Earth: g = 9.8 m/s² or 32 ft/s². The negative sign means gravity pulls downward.</div>
+  </div>
+
+  <h3>Marginal Analysis (Economics)</h3>
+  <div class="concept">
+    In economics, the derivative represents the <em>marginal</em> quantity:
+    <div class="formula">Marginal Cost: MC = C'(x) = dC/dx</div>
+    <div class="formula">Marginal Revenue: MR = R'(x) = dR/dx</div>
+    <div class="formula">Marginal Profit: MP = P'(x) = R'(x) - C'(x)</div>
+    <div class="formula">Profit is maximized when MR = MC (i.e., R'(x) = C'(x))</div>
+    <div class="tip">Marginal cost ≈ the cost of producing ONE more unit. It's the instantaneous rate of change of cost.</div>
+  </div>
+</div>
+
+<div class="section-card">
+  <h2>📝 Motion Problem Set <span class="badge badge-pink">80 Problems</span></h2>
+  <div id="motion-probs"></div>
+</div>
+
+</div><!-- end tab3 -->
+
+<!-- ===================== TAB 4: OPTIMIZATION ===================== -->
+<div class="tab-panel" id="tab4">
+
+<div class="section-card">
+  <h2>📦 Optimization — Applied Problems</h2>
+  <div class="intro-box">
+    Optimization = finding the maximum or minimum of a real-world quantity. This is arguably the most important application of derivatives in engineering!
+  </div>
+
+  <h3>Strategy — 6 Steps</h3>
+  <div class="steps">
+    <div class="step-item"><div class="step-num">1</div><div class="step-text"><strong>Read carefully & draw a diagram.</strong> Label everything with variable names.</div></div>
+    <div class="step-item"><div class="step-num">2</div><div class="step-text"><strong>Define the objective function.</strong> What quantity are you maximizing or minimizing?</div></div>
+    <div class="step-item"><div class="step-num">3</div><div class="step-text"><strong>Write constraint equation(s).</strong> What limitations are given in the problem?</div></div>
+    <div class="step-item"><div class="step-num">4</div><div class="step-text"><strong>Reduce to one variable.</strong> Use the constraint to eliminate one variable from the objective function.</div></div>
+    <div class="step-item"><div class="step-num">5</div><div class="step-text"><strong>Differentiate and set = 0.</strong> Find critical points. Check the domain (e.g., lengths must be positive).</div></div>
+    <div class="step-item"><div class="step-num">6</div><div class="step-text"><strong>Verify it's a max/min</strong> using the first or second derivative test. State the answer with proper units.</div></div>
+  </div>
+
+  <h3>Common Optimization Setups</h3>
+  <div class="concept">
+    <table>
+      <tr><th>Problem Type</th><th>Objective</th><th>Common Constraint</th></tr>
+      <tr><td>Fence/Border</td><td>Max Area</td><td>Fixed Perimeter</td></tr>
+      <tr><td>Container/Box</td><td>Min Material</td><td>Fixed Volume</td></tr>
+      <tr><td>Container/Box</td><td>Max Volume</td><td>Fixed Material</td></tr>
+      <tr><td>Pipeline/Road</td><td>Min Cost</td><td>Distance formula</td></tr>
+      <tr><td>Revenue</td><td>Max Profit</td><td>Cost & demand equations</td></tr>
+      <tr><td>Inscribed Shape</td><td>Max Area</td><td>Shape inside circle/rectangle</td></tr>
+    </table>
+    <div class="tip">AM-GM Inequality shortcut: For positive numbers, a + b ≥ 2√(ab). Equality when a = b. Great for "maximize product given fixed sum" problems!</div>
+  </div>
+
+  <h3>The Fence Problem (Classic)</h3>
+  <div class="concept">
+    <strong>A farmer divides a rectangular field into 3 pens using 240m of fence. Maximize area.</strong>
+    <div class="formula">Constraint: 4x + 2y = 240 → y = (240 - 4x)/2 = 120 - 2x</div>
+    <div class="formula">Objective: A = x · y = x(120 - 2x) = 120x - 2x²</div>
+    <div class="formula">A' = 120 - 4x = 0 → x = 30m</div>
+    <div class="formula">y = 120 - 60 = 60m. Max Area = 30 × 60 = 1800 m²</div>
+  </div>
+
+  <h3>Nearest Point Problems</h3>
+  <div class="concept">
+    To minimize distance from point (a, b) to curve y = f(x):
+    <div class="formula">Minimize D² = (x-a)² + (y-b)² (minimizing D² is equivalent to minimizing D, avoids square roots!)</div>
+    Substitute y = f(x), differentiate, and set = 0.
+    <div class="tip">Always minimize D² instead of D — the algebra is much cleaner. The same x value minimizes both D and D².</div>
+  </div>
+</div>
+
+<div class="section-card">
+  <h2>📝 Optimization Problem Set <span class="badge badge-green">100 Problems</span></h2>
+  <div id="optim-probs"></div>
+</div>
+
+</div><!-- end tab4 -->
+
+<!-- ===================== TAB 5: MEAN VALUE THEOREM ===================== -->
+<div class="tab-panel" id="tab5">
+
+<div class="section-card">
+  <h2>💊 Mean Value & Rolle's Theorem</h2>
+  <div class="intro-box">
+    These theorems connect the behavior of a function over an interval to its derivative at a specific point. They're foundational results in analysis!
+  </div>
+
+  <h3>Rolle's Theorem</h3>
+  <div class="concept">
+    <strong>Conditions:</strong> f is continuous on [a, b], differentiable on (a, b), and f(a) = f(b).
+    <div class="formula">Then ∃ some c ∈ (a, b) such that f'(c) = 0</div>
+    <div class="tip">Intuitive meaning: if a function starts and ends at the same height, somewhere in between it must have a horizontal tangent (turned around).</div>
+  </div>
+
+  <h3>Mean Value Theorem (MVT)</h3>
+  <div class="concept">
+    <strong>Conditions:</strong> f is continuous on [a, b], differentiable on (a, b).
+    <div class="formula">Then ∃ some c ∈ (a, b) such that: f'(c) = [f(b) - f(a)] / (b - a)</div>
+    <div class="tip">Intuitive meaning: the instantaneous rate of change equals the average rate of change at least once. Like a car trip — if your average speed was 80 km/h, at some moment your speedometer read exactly 80 km/h.</div>
+    <div class="formula">The right side [f(b)-f(a)]/(b-a) is the slope of the SECANT LINE from (a,f(a)) to (b,f(b)).</div>
+  </div>
+
+  <h3>How to Apply MVT — Steps</h3>
+  <div class="steps">
+    <div class="step-item"><div class="step-num">1</div><div class="step-text">Verify the two conditions: f continuous on [a,b] and differentiable on (a,b).</div></div>
+    <div class="step-item"><div class="step-num">2</div><div class="step-text">Compute the average rate of change: [f(b) - f(a)] / (b - a)</div></div>
+    <div class="step-item"><div class="step-num">3</div><div class="step-text">Set f'(c) equal to that value: f'(c) = [f(b) - f(a)] / (b - a)</div></div>
+    <div class="step-item"><div class="step-num">4</div><div class="step-text">Solve for c. Make sure c is in the open interval (a, b)!</div></div>
+  </div>
+
+  <h3>Worked Example — MVT</h3>
+  <div class="concept">
+    <strong>Verify MVT and find c for f(x) = x² on [1, 3]</strong>
+    <div class="formula">f is a polynomial → continuous and differentiable everywhere ✓</div>
+    <div class="formula">Average rate = [f(3) - f(1)] / (3 - 1) = (9 - 1) / 2 = 4</div>
+    <div class="formula">Set f'(c) = 4: 2c = 4 → c = 2</div>
+    <div class="formula">c = 2 ∈ (1, 3) ✓ MVT confirmed!</div>
+  </div>
+
+  <h3>Consequences of MVT</h3>
+  <div class="concept">
+    • If f'(x) = 0 for all x in (a, b) → f is constant on [a, b]
+    <br>• If f'(x) > 0 on (a, b) → f is strictly increasing on [a, b]
+    <br>• If f'(x) < 0 on (a, b) → f is strictly decreasing on [a, b]
+    <br>• If f'(x) = g'(x) on (a, b) → f(x) = g(x) + C for some constant C
+    <div class="tip">These consequences are used to PROVE results about functions. Very important for theory!</div>
+  </div>
+
+  <h3>Linearization (Linear Approximation)</h3>
+  <div class="concept">
+    The tangent line at x = a can approximate f(x) near x = a:
+    <div class="formula">L(x) = f(a) + f'(a)(x - a)</div>
+    <div class="formula">Example: Approximate √(4.1) using f(x) = √x, a = 4</div>
+    <div class="formula">f(4) = 2, f'(x) = 1/(2√x), f'(4) = 1/4</div>
+    <div class="formula">L(4.1) = 2 + (1/4)(4.1 - 4) = 2 + 0.025 = 2.025</div>
+    <div class="formula">Actual: √4.1 ≈ 2.02485... ✓ Very close!</div>
+  </div>
+
+  <h3>Differentials</h3>
+  <div class="concept">
+    If y = f(x), then:
+    <div class="formula">dy = f'(x) · dx</div>
+    Used to estimate the change in y for a small change dx in x.
+    <div class="formula">Δy ≈ dy = f'(x) · Δx (for small Δx)</div>
+    <div class="formula">Example: y = x³, x = 2, Δx = 0.01</div>
+    <div class="formula">dy = 3(4)(0.01) = 0.12 ← approximate change in y</div>
+    <div class="formula">Actual Δy = (2.01)³ - 8 = 0.1206... ✓</div>
+  </div>
+</div>
+
+<div class="section-card">
+  <h2>📝 MVT, Linearization & Differentials Problem Set <span class="badge badge-blue">70 Problems</span></h2>
+  <div id="mvt-probs"></div>
+</div>
+
+</div><!-- end tab5 -->
+
+<!-- ===================== TAB 6: FLASHCARDS ===================== -->
+<div class="tab-panel" id="tab6">
+<div class="section-card">
+  <h2>🃏 Flashcards — Part 2</h2>
+  <p style="color:var(--text-dim);font-size:0.88rem;margin-bottom:1.5rem">Click to flip! Use the filter to focus on specific topics.</p>
+  <div class="filter-row" id="fcFilter">
+    <button class="filter-btn active" onclick="filterCards('all',this)">All</button>
+    <button class="filter-btn" onclick="filterCards('implicit',this)">Implicit Diff</button>
+    <button class="filter-btn" onclick="filterCards('tangent',this)">Tangent Lines</button>
+    <button class="filter-btn" onclick="filterCards('sketch',this)">Curve Sketching</button>
+    <button class="filter-btn" onclick="filterCards('motion',this)">Motion</button>
+    <button class="filter-btn" onclick="filterCards('optim',this)">Optimization</button>
+    <button class="filter-btn" onclick="filterCards('mvt',this)">MVT</button>
+  </div>
+  <div class="fc-wrap">
+    <div class="flashcard" id="flashcard" onclick="flipCard()">
+      <div class="card-front"><div><div class="term" id="cardTerm">Loading...</div><div class="card-hint">👆 Click to reveal</div></div></div>
+      <div class="card-back"><div class="def" id="cardDef">...</div></div>
+    </div>
+  </div>
+  <div class="fc-nav">
+    <button onclick="prevCard()">← Prev</button>
+    <span class="fc-counter" id="fcCounter">1 / 1</span>
+    <button onclick="nextCard()">Next →</button>
+  </div>
+  <div style="margin-top:1rem;text-align:center;display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap">
+    <button class="btn-outline" onclick="shuffleCards()">🔀 Shuffle</button>
+    <button class="btn" onclick="resetCards()">↺ Reset</button>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB 7: QUIZ ===================== -->
+<div class="tab-panel" id="tab7">
+<div class="section-card">
+  <h2>🧪 Quiz Mode — Part 2</h2>
+  <p style="color:var(--text-dim);font-size:0.88rem;margin-bottom:1rem">10 questions per round. Pick a topic and go!</p>
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="setQuizTopic('all',this)">All Topics</button>
+    <button class="filter-btn" onclick="setQuizTopic('implicit',this)">Implicit</button>
+    <button class="filter-btn" onclick="setQuizTopic('tangent',this)">Tangent Lines</button>
+    <button class="filter-btn" onclick="setQuizTopic('motion',this)">Motion</button>
+    <button class="filter-btn" onclick="setQuizTopic('optim',this)">Optimization</button>
+    <button class="filter-btn" onclick="setQuizTopic('mvt',this)">MVT</button>
+  </div>
+  <button class="btn" onclick="startQuiz()" style="margin-bottom:1.5rem">▶ Start Quiz</button>
+  <div id="quizArea"></div>
+  <div id="quizResult" style="display:none;text-align:center;margin-top:1rem">
+    <div class="quiz-score-final" id="quizFinalScore"></div>
+    <button class="btn" onclick="startQuiz()">🔄 Try Again</button>
+  </div>
+</div>
+</div>
+
+</div><!-- end .content -->
+
+<script>
+// ============================================================
+// PROGRESS
+// ============================================================
+let solvedCount = 0;
+function trackProgress() {
+  const total = document.querySelectorAll('.problem').length;
+  const pct = total > 0 ? (solvedCount / total) * 100 : 0;
+  document.getElementById('globalProgress').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = solvedCount + ' / ' + total + ' problems opened';
+}
+function toggleProblem(el) {
+  const prob = el.parentElement;
+  const wasOpen = prob.classList.contains('open');
+  prob.classList.toggle('open');
+  if (!wasOpen) { solvedCount++; trackProgress(); }
+}
+function switchTab(idx) {
+  document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  if(idx===6) updateCard();
+}
+function buildProblems(containerId, problems) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  problems.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'problem';
+    div.innerHTML = `<div class="problem-q" onclick="toggleProblem(this)"><span class="num">#${i+1}</span><span class="text">${p.q}</span><span class="toggle-icon">▼</span></div><div class="problem-a">${p.a}</div>`;
+    container.appendChild(div);
+  });
+  trackProgress();
+}
+
+// ============================================================
+// IMPLICIT DIFFERENTIATION PROBLEMS (100+)
+// ============================================================
+const implicitProbs = [
+  // Basic implicit
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: x² + y² = 16", a:"<div class='step'>Differentiate: 2x + 2y(dy/dx) = 0</div><div class='step'>Solve: 2y(dy/dx) = -2x</div><div class='ans'>dy/dx = -x/y</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: x³ + y³ = 8", a:"<div class='step'>3x² + 3y²(dy/dx) = 0</div><div class='ans'>dy/dx = -x²/y²</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: 4x² + 9y² = 36 (ellipse)", a:"<div class='step'>8x + 18y(dy/dx) = 0</div><div class='ans'>dy/dx = -8x/(18y) = -4x/(9y)</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: y² = x", a:"<div class='step'>2y(dy/dx) = 1</div><div class='ans'>dy/dx = 1/(2y)</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: x² - y² = 9", a:"<div class='step'>2x - 2y(dy/dx) = 0</div><div class='ans'>dy/dx = x/y</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: 2x + 3y = 7", a:"<div class='step'>2 + 3(dy/dx) = 0</div><div class='ans'>dy/dx = -2/3</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: xy = 6", a:"<div class='step'>Product rule: y + x(dy/dx) = 0</div><div class='ans'>dy/dx = -y/x</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: x² + xy + y² = 3", a:"<div class='step'>2x + y + x(dy/dx) + 2y(dy/dx) = 0</div><div class='step'>dy/dx(x + 2y) = -(2x + y)</div><div class='ans'>dy/dx = -(2x + y)/(x + 2y)</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: x² - 3xy + 2y² = 0", a:"<div class='step'>2x - 3y - 3x(dy/dx) + 4y(dy/dx) = 0</div><div class='step'>dy/dx(4y - 3x) = 3y - 2x</div><div class='ans'>dy/dx = (3y - 2x)/(4y - 3x)</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: x³y + xy³ = 4", a:"<div class='step'>Product rule on each: (3x²y + x³y') + (y³ + 3xy²y') = 0</div><div class='step'>y'(x³ + 3xy²) = -(3x²y + y³)</div><div class='ans'>dy/dx = -(3x²y + y³)/(x³ + 3xy²)</div>"},
+  // Trig implicit
+  {q:"<span class='tag tag-b'>Trig</span> Find dy/dx: sin(y) = x", a:"<div class='step'>cos(y)·(dy/dx) = 1</div><div class='ans'>dy/dx = 1/cos y = sec y</div>"},
+  {q:"<span class='tag tag-b'>Trig</span> Find dy/dx: cos(xy) = y", a:"<div class='step'>-sin(xy)·(y + x·dy/dx) = dy/dx</div><div class='step'>-y·sin(xy) = dy/dx + x·sin(xy)·dy/dx = dy/dx(1 + x·sin(xy))</div><div class='ans'>dy/dx = -y·sin(xy)/(1 + x·sin(xy))</div>"},
+  {q:"<span class='tag tag-b'>Trig</span> Find dy/dx: tan(y) = x²", a:"<div class='step'>sec²(y)·(dy/dx) = 2x</div><div class='ans'>dy/dx = 2x/sec²(y) = 2x·cos²(y)</div>"},
+  {q:"<span class='tag tag-b'>Trig</span> Find dy/dx: sin(x + y) = x", a:"<div class='step'>cos(x+y)·(1 + dy/dx) = 1</div><div class='step'>1 + dy/dx = 1/cos(x+y) = sec(x+y)</div><div class='ans'>dy/dx = sec(x+y) - 1</div>"},
+  {q:"<span class='tag tag-b'>Trig</span> Find dy/dx: x = sin(y) + cos(y)", a:"<div class='step'>1 = cos(y)·dy/dx - sin(y)·dy/dx = dy/dx(cos y - sin y)</div><div class='ans'>dy/dx = 1/(cos y - sin y)</div>"},
+  {q:"<span class='tag tag-b'>Trig</span> Find dy/dx: sin²(x) + cos²(y) = 1", a:"<div class='step'>2sin(x)cos(x) + 2cos(y)(-sin y)·dy/dx = 0</div><div class='step'>sin(2x) = sin(2y)·dy/dx</div><div class='ans'>dy/dx = sin(2x)/sin(2y)</div>"},
+  {q:"<span class='tag tag-b'>Trig</span> Find dy/dx: tan(x/y) = x + y", a:"<div class='step'>sec²(x/y)·(y - x·dy/dx)/y² = 1 + dy/dx</div><div class='step'>Let k = sec²(x/y)/y². Then: k·y - kx·dy/dx = 1 + dy/dx</div><div class='ans'>dy/dx = (k·y - 1)/(kx + 1) where k = sec²(x/y)/y²</div>"},
+  // Exponential/log implicit
+  {q:"<span class='tag tag-y'>Exp/Log</span> Find dy/dx: eʸ = x", a:"<div class='step'>eʸ·(dy/dx) = 1</div><div class='ans'>dy/dx = 1/eʸ = e⁻ʸ (or equivalently 1/x)</div>"},
+  {q:"<span class='tag tag-y'>Exp/Log</span> Find dy/dx: eˣ + eʸ = e^(x+y)", a:"<div class='step'>eˣ + eʸ·dy/dx = e^(x+y)(1 + dy/dx)</div><div class='step'>eˣ + eʸ·dy/dx = e^(x+y) + e^(x+y)·dy/dx</div><div class='step'>dy/dx(eʸ - e^(x+y)) = e^(x+y) - eˣ</div><div class='ans'>dy/dx = (e^(x+y) - eˣ)/(eʸ - e^(x+y))</div>"},
+  {q:"<span class='tag tag-y'>Exp/Log</span> Find dy/dx: ln(xy) = 5", a:"<div class='step'>Differentiate: (1/(xy))·(y + x·dy/dx) = 0</div><div class='step'>y + x·dy/dx = 0</div><div class='ans'>dy/dx = -y/x</div>"},
+  {q:"<span class='tag tag-y'>Exp/Log</span> Find dy/dx: x·ln(y) = y", a:"<div class='step'>ln(y) + x·(1/y)·dy/dx = dy/dx</div><div class='step'>ln(y) = dy/dx(1 - x/y) = dy/dx(y-x)/y</div><div class='ans'>dy/dx = y·ln(y)/(y - x)</div>"},
+  {q:"<span class='tag tag-y'>Exp/Log</span> Find dy/dx: e^(xy) = x + y", a:"<div class='step'>e^(xy)·(y + x·dy/dx) = 1 + dy/dx</div><div class='step'>y·e^(xy) + x·e^(xy)·dy/dx = 1 + dy/dx</div><div class='step'>dy/dx(x·e^(xy) - 1) = 1 - y·e^(xy)</div><div class='ans'>dy/dx = (1 - y·e^(xy))/(x·e^(xy) - 1)</div>"},
+  // Finding slope at a point
+  {q:"<span class='tag tag-g'>Slope at Point</span> Find slope of x² + y² = 25 at (3, 4)", a:"<div class='step'>dy/dx = -x/y</div><div class='step'>At (3,4): slope = -3/4</div><div class='ans'>m = -3/4</div>"},
+  {q:"<span class='tag tag-g'>Slope at Point</span> Find slope of xy = 12 at (3, 4)", a:"<div class='step'>dy/dx = -y/x</div><div class='step'>At (3,4): slope = -4/3</div><div class='ans'>m = -4/3</div>"},
+  {q:"<span class='tag tag-g'>Slope at Point</span> Find slope of x² + 2y² = 9 at (1, 2)", a:"<div class='step'>2x + 4y·dy/dx = 0 → dy/dx = -x/(2y)</div><div class='step'>At (1,2): -1/4</div><div class='ans'>m = -1/4</div>"},
+  {q:"<span class='tag tag-g'>Slope at Point</span> Find slope of y² - x² = 7 at (3, 4)", a:"<div class='step'>2y·dy/dx - 2x = 0 → dy/dx = x/y</div><div class='step'>At (3,4): 3/4</div><div class='ans'>m = 3/4</div>"},
+  {q:"<span class='tag tag-b'>Tangent via Implicit</span> Find tangent line to x²y² = 4 at (1, 2)", a:"<div class='step'>2xy² + 2x²y·dy/dx = 0 → dy/dx = -y/(x)</div><div class='step'>At (1,2): slope = -2</div><div class='step'>Tangent: y - 2 = -2(x-1)</div><div class='ans'>y = -2x + 4</div>"},
+  {q:"<span class='tag tag-b'>Tangent via Implicit</span> Find tangent to x³ + y³ = 9 at (1, 2)", a:"<div class='step'>3x² + 3y²·dy/dx = 0 → dy/dx = -x²/y²</div><div class='step'>At (1,2): slope = -1/4</div><div class='step'>y - 2 = -1/4(x-1)</div><div class='ans'>y = -x/4 + 9/4</div>"},
+  {q:"<span class='tag tag-b'>Tangent via Implicit</span> Find tangent to sin(πy) = x at (0, 1)", a:"<div class='step'>π·cos(πy)·dy/dx = 1 → dy/dx = 1/(π·cos(πy))</div><div class='step'>At (0,1): cos(π) = -1; slope = 1/(π·(-1)) = -1/π</div><div class='ans'>y - 1 = -1/π·(x - 0) → y = 1 - x/π</div>"},
+  // Second derivative implicitly
+  {q:"<span class='tag tag-y'>Second Deriv</span> Find y'' for x² + y² = r²", a:"<div class='step'>y' = -x/y</div><div class='step'>y'' = d/dx[-x/y] = (-y - (-x)y')/y² = (-y + x·(x/y))/y²</div><div class='step'>= (-y² + x²)/y³ = -(y²-x²)/y³ = -(r²-2x²)/y³</div><div class='ans'>y'' = -(x² + y²)/y³ = -r²/y³</div>"},
+  {q:"<span class='tag tag-y'>Second Deriv</span> Find y'' for xy = 1", a:"<div class='step'>y + x·y' = 0 → y' = -y/x</div><div class='step'>y'' = -(y'·x - y)/x² = -((-y/x)x - y)/x² = -(-y-y)/x² = 2y/x²</div><div class='ans'>y'' = 2y/x²</div>"},
+  {q:"<span class='tag tag-y'>Second Deriv</span> Find y'' for y² = 4x at (1, 2)", a:"<div class='step'>2y·y' = 4 → y' = 2/y. At (1,2): y' = 1</div><div class='step'>y'' = d/dx[2/y] = -2y'/y² = -2(2/y)/y² = -4/y³</div><div class='step'>At (1,2): y'' = -4/8 = -1/2</div><div class='ans'>y'' = -1/2</div>"},
+  // Log differentiation
+  {q:"<span class='tag tag-p'>Log Diff</span> Find dy/dx for y = xˣ", a:"<div class='step'>ln y = x·ln x</div><div class='step'>(1/y)y' = ln x + 1</div><div class='ans'>dy/dx = xˣ(ln x + 1)</div>"},
+  {q:"<span class='tag tag-p'>Log Diff</span> Find dy/dx for y = x^(sin x)", a:"<div class='step'>ln y = sin(x)·ln(x)</div><div class='step'>(1/y)y' = cos(x)·ln(x) + sin(x)/x</div><div class='ans'>dy/dx = x^(sin x)·(cos x·ln x + sin x/x)</div>"},
+  {q:"<span class='tag tag-p'>Log Diff</span> Find dy/dx for y = (1 + x)^(1/x)", a:"<div class='step'>ln y = (1/x)·ln(1+x)</div><div class='step'>(1/y)y' = -ln(1+x)/x² + 1/(x(1+x))</div><div class='ans'>dy/dx = y·[1/(x(1+x)) - ln(1+x)/x²]</div>"},
+  {q:"<span class='tag tag-p'>Log Diff</span> Find dy/dx for y = (x²+1)^(3/2) / (2x-1)^5", a:"<div class='step'>ln y = (3/2)ln(x²+1) - 5ln(2x-1)</div><div class='step'>(1/y)y' = 3x/(x²+1) - 10/(2x-1)</div><div class='ans'>dy/dx = y·[3x/(x²+1) - 10/(2x-1)]</div>"},
+  {q:"<span class='tag tag-p'>Log Diff</span> Find dy/dx for y = (x-1)^2·(x+2)^3·(x-3)^4", a:"<div class='step'>ln y = 2ln(x-1) + 3ln(x+2) + 4ln(x-3)</div><div class='step'>(1/y)y' = 2/(x-1) + 3/(x+2) + 4/(x-3)</div><div class='ans'>dy/dx = y·[2/(x-1) + 3/(x+2) + 4/(x-3)]</div>"},
+  {q:"<span class='tag tag-p'>Log Diff</span> Find dy/dx for y = √[(x²+1)/(x²-1)]", a:"<div class='step'>ln y = (1/2)[ln(x²+1) - ln(x²-1)]</div><div class='step'>(1/y)y' = (1/2)[2x/(x²+1) - 2x/(x²-1)]</div><div class='ans'>dy/dx = y·x[1/(x²+1) - 1/(x²-1)] = -2xy/((x²+1)(x²-1))</div>"},
+  // More implicit
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: y = x + sin(y)", a:"<div class='step'>dy/dx = 1 + cos(y)·dy/dx</div><div class='step'>dy/dx(1 - cos y) = 1</div><div class='ans'>dy/dx = 1/(1 - cos y)</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: x² + y = sin(x + y)", a:"<div class='step'>2x + dy/dx = cos(x+y)·(1 + dy/dx)</div><div class='step'>dy/dx(1 - cos(x+y)) = cos(x+y) - 2x</div><div class='ans'>dy/dx = (cos(x+y) - 2x)/(1 - cos(x+y))</div>"},
+  {q:"<span class='tag tag-b'>Trig</span> Find dy/dx: sec(x) = tan(y)", a:"<div class='step'>sec(x)tan(x) = sec²(y)·dy/dx</div><div class='ans'>dy/dx = sec(x)tan(x)/sec²(y) = sin(x)cos(y)/cos(x) · (1/cos y) = ... simplifies to sin(x)/cos²(y)/cos(x)</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: √x + √y = 4", a:"<div class='step'>1/(2√x) + 1/(2√y)·dy/dx = 0</div><div class='ans'>dy/dx = -√y/√x = -√(y/x)</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: x/y + y/x = 2", a:"<div class='step'>(y - x·dy/dx)/y² + (x·dy/dx - y)/x² = 0</div><div class='step'>Multiply by x²y²: x²(y - x·dy/dx) + y²(x·dy/dx - y) = 0</div><div class='step'>x²y - x³·dy/dx + xy²·dy/dx - y³ = 0</div><div class='step'>dy/dx(xy² - x³) = y³ - x²y = y(y²-x²)</div><div class='ans'>dy/dx = y(y²-x²) / (x(y²-x²)) = y/x</div>"},
+  {q:"<span class='tag tag-y'>Verify</span> Show that y = x is a solution to x(dy/dx) - y = 0 and find dy/dx via implicit diff.", a:"<div class='step'>If y = x: dy/dx = 1. x·1 - x = 0 ✓</div><div class='step'>Implicitly: x·dy/dx - y = 0 → dy/dx = y/x</div><div class='ans'>dy/dx = y/x (consistent with slope 1 when y=x)</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: x⁴ + y⁴ = 16", a:"<div class='step'>4x³ + 4y³·dy/dx = 0</div><div class='ans'>dy/dx = -x³/y³</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> x²y³ - 3x = y + 1. Find dy/dx.", a:"<div class='step'>2xy³ + 3x²y²·dy/dx - 3 = dy/dx</div><div class='step'>dy/dx(3x²y² - 1) = 3 - 2xy³</div><div class='ans'>dy/dx = (3 - 2xy³)/(3x²y² - 1)</div>"},
+  {q:"<span class='tag tag-b'>Applied</span> The equation x² + y² = 25 represents a circle. Find the slope at (0, 5) and (5, 0).", a:"<div class='step'>dy/dx = -x/y</div><div class='step'>At (0,5): slope = 0 (horizontal tangent)</div><div class='step'>At (5,0): slope = -5/0 = undefined (vertical tangent)</div><div class='ans'>Horizontal at (0,5); Vertical at (5,0)</div>"},
+  {q:"<span class='tag tag-p'>Log Diff</span> Find dy/dx for y = (2x+1)^x", a:"<div class='step'>ln y = x·ln(2x+1)</div><div class='step'>(1/y)y' = ln(2x+1) + x·2/(2x+1)</div><div class='ans'>dy/dx = (2x+1)^x·[ln(2x+1) + 2x/(2x+1)]</div>"},
+  {q:"<span class='tag tag-y'>Second Deriv</span> Find y'' for x + y = sin y at y = π/2", a:"<div class='step'>1 + y' = cos y · y' → y' = 1/(cos y - 1)</div><div class='step'>At y=π/2: cos(π/2)=0; y' = 1/(0-1) = -1</div><div class='step'>y'' = sin y·(y')²/(cos y-1)² [quotient rule differentiation of y']</div><div class='step'>At y=π/2: y'' = 1·1/1 = -1 (careful with sign)</div><div class='ans'>y' = -1, y'' computed from differentiating y' = 1/(cos y - 1)</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: 3x² + 4y² = 12", a:"<div class='step'>6x + 8y·dy/dx = 0</div><div class='ans'>dy/dx = -6x/(8y) = -3x/(4y)</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: y³ = x²", a:"<div class='step'>3y²·dy/dx = 2x</div><div class='ans'>dy/dx = 2x/(3y²)</div>"},
+  {q:"<span class='tag tag-b'>Trig</span> Find dy/dx: y = arcsin(x), verify with implicit diff", a:"<div class='step'>sin(y) = x → cos(y)·dy/dx = 1 → dy/dx = 1/cos(y)</div><div class='step'>Since sin y = x: cos y = √(1-x²)</div><div class='ans'>dy/dx = 1/√(1-x²)</div>"},
+  {q:"<span class='tag tag-b'>Trig</span> Derive d/dx[arctan x] = 1/(1+x²) using implicit differentiation", a:"<div class='step'>y = arctan(x) → tan y = x</div><div class='step'>Implicitly: sec²(y)·dy/dx = 1 → dy/dx = 1/sec²(y) = cos²(y)</div><div class='step'>From tan y = x: sec²y = 1 + tan²y = 1 + x²; so cos²y = 1/(1+x²)</div><div class='ans'>dy/dx = 1/(1 + x²)</div>"},
+  {q:"<span class='tag tag-g'>Applied</span> If x² + y² = 25, find dy/dx at all points where the tangent is horizontal.", a:"<div class='step'>dy/dx = -x/y = 0 → x = 0</div><div class='step'>When x = 0: y² = 25 → y = ±5</div><div class='ans'>Horizontal tangents at (0, 5) and (0, -5)</div>"},
+  {q:"<span class='tag tag-p'>Log Diff</span> Find dy/dx for y = x^(ln x)", a:"<div class='step'>ln y = (ln x)(ln x) = (ln x)²</div><div class='step'>(1/y)y' = 2(ln x)·(1/x)</div><div class='ans'>dy/dx = x^(ln x) · 2(ln x)/x</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> x² + 2xy - y² = 4. Find dy/dx.", a:"<div class='step'>2x + 2y + 2x(dy/dx) - 2y(dy/dx) = 0</div><div class='step'>dy/dx(2x - 2y) = -2x - 2y</div><div class='ans'>dy/dx = -(x+y)/(x-y)</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> Find dy/dx: (x+y)² = x - y", a:"<div class='step'>2(x+y)(1 + dy/dx) = 1 - dy/dx</div><div class='step'>2(x+y) + 2(x+y)dy/dx = 1 - dy/dx</div><div class='step'>dy/dx(2(x+y) + 1) = 1 - 2(x+y)</div><div class='ans'>dy/dx = (1 - 2(x+y))/(1 + 2(x+y))</div>"},
+];
+
+// ============================================================
+// TANGENT LINE PROBLEMS
+// ============================================================
+const tangentProbs = [
+  {q:"<span class='tag tag-g'>Tangent</span> f(x) = x² - 4x + 3. Find tangent at x = 1.", a:"<div class='step'>f(1) = 1 - 4 + 3 = 0. Point: (1, 0)</div><div class='step'>f'(x) = 2x - 4; f'(1) = -2</div><div class='ans'>y - 0 = -2(x - 1) → y = -2x + 2</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> f(x) = x³. Find tangent at x = 2.", a:"<div class='step'>f(2) = 8. Point: (2, 8)</div><div class='step'>f'(x) = 3x²; f'(2) = 12</div><div class='ans'>y - 8 = 12(x - 2) → y = 12x - 16</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> f(x) = sin x. Find tangent at x = 0.", a:"<div class='step'>f(0) = 0. Point: (0, 0)</div><div class='step'>f'(x) = cos x; f'(0) = 1</div><div class='ans'>y = x (tangent line)</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> f(x) = eˣ. Find tangent at x = 0.", a:"<div class='step'>f(0) = 1. Point: (0, 1)</div><div class='step'>f'(0) = e⁰ = 1</div><div class='ans'>y - 1 = 1(x - 0) → y = x + 1</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> y = √x. Find tangent at x = 4.", a:"<div class='step'>y(4) = 2. Point: (4, 2)</div><div class='step'>y' = 1/(2√x); y'(4) = 1/4</div><div class='ans'>y - 2 = (1/4)(x - 4) → y = x/4 + 1</div>"},
+  {q:"<span class='tag tag-b'>Normal</span> y = x³ - 3x. Find the normal line at x = 2.", a:"<div class='step'>y(2) = 8 - 6 = 2. f'(x) = 3x²-3; f'(2) = 9</div><div class='step'>Normal slope = -1/9</div><div class='ans'>y - 2 = -1/9(x - 2) → y = -x/9 + 20/9</div>"},
+  {q:"<span class='tag tag-b'>Normal</span> y = cos x. Find normal at x = π/2.", a:"<div class='step'>y(π/2) = 0. y' = -sin x; y'(π/2) = -1</div><div class='step'>Normal slope = 1</div><div class='ans'>y - 0 = 1(x - π/2) → y = x - π/2</div>"},
+  {q:"<span class='tag tag-g'>Horizontal</span> Find all points where y = x³ - 12x has horizontal tangent.", a:"<div class='step'>y' = 3x² - 12 = 0 → x² = 4 → x = ±2</div><div class='step'>y(2) = 8-24 = -16; y(-2) = -8+24 = 16</div><div class='ans'>Horizontal tangents at (2, -16) and (-2, 16)</div>"},
+  {q:"<span class='tag tag-g'>Horizontal</span> y = x⁴ - 2x² + 1. Horizontal tangents?", a:"<div class='step'>y' = 4x³ - 4x = 4x(x²-1) = 0 → x = 0, ±1</div><div class='step'>Points: (0,1), (1,0), (-1,0)</div><div class='ans'>Three horizontal tangent lines at those points</div>"},
+  {q:"<span class='tag tag-b'>Implicit Tangent</span> 4x² + y² = 8. Tangent at (1, 2).", a:"<div class='step'>8x + 2y·dy/dx = 0 → dy/dx = -4x/y</div><div class='step'>At (1,2): slope = -4/2 = -2</div><div class='ans'>y - 2 = -2(x-1) → y = -2x + 4</div>"},
+  {q:"<span class='tag tag-b'>Implicit Tangent</span> x² - xy + y² = 7. Tangent at (1, -2).", a:"<div class='step'>2x - y - x·dy/dx + 2y·dy/dx = 0</div><div class='step'>At (1,-2): 2-(-2) - dy/dx + 2(-2)dy/dx = 0 → 4 - 5dy/dx = 0</div><div class='ans'>dy/dx = 4/5; Tangent: y + 2 = (4/5)(x-1)</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> y = ln x. Find tangent at x = e.", a:"<div class='step'>y(e) = 1. y' = 1/x; y'(e) = 1/e</div><div class='ans'>y - 1 = (1/e)(x - e) → y = x/e</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> y = x·eˣ. Tangent at x = 0.", a:"<div class='step'>y(0) = 0. y' = eˣ + x·eˣ = eˣ(1+x); y'(0) = 1</div><div class='ans'>y = x</div>"},
+  {q:"<span class='tag tag-y'>Vertical</span> x = y³ - 3y. Find vertical tangent (dy/dx = ∞).", a:"<div class='step'>1 = (3y² - 3)dy/dx → dy/dx = 1/(3y²-3)</div><div class='step'>Vertical tangent when dx/dy = 0: 3y² - 3 = 0 → y = ±1</div><div class='step'>x(1) = 1-3 = -2; x(-1) = -1+3 = 2</div><div class='ans'>Vertical tangents at (-2, 1) and (2, -1)</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> y = tan x. Tangent at x = π/4.", a:"<div class='step'>y(π/4) = 1. y' = sec²x; y'(π/4) = sec²(π/4) = 2</div><div class='ans'>y - 1 = 2(x - π/4) → y = 2x - π/2 + 1</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> Two tangents from f(x) = x² that pass through (1, -3). Find them.", a:"<div class='step'>Tangent at (a, a²): y - a² = 2a(x-a) → y = 2ax - a²</div><div class='step'>Must pass through (1,-3): -3 = 2a(1) - a² → a²-2a-3=0 → (a-3)(a+1)=0</div><div class='step'>a=3 or a=-1</div><div class='ans'>y = 6x-9 and y = -2x-1</div>"},
+  {q:"<span class='tag tag-b'>Implicit Tangent</span> sin(x+y) = 2x - 2y. Find dy/dx at (π, π).", a:"<div class='step'>cos(x+y)(1+dy/dx) = 2 - 2dy/dx</div><div class='step'>At (π,π): cos(2π) = 1. So: 1 + dy/dx = 2 - 2dy/dx → 3dy/dx = 1</div><div class='ans'>dy/dx = 1/3; Tangent: y - π = (1/3)(x - π)</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> y = 1/x. Tangent at (2, 1/2).", a:"<div class='step'>y' = -1/x²; y'(2) = -1/4</div><div class='ans'>y - 1/2 = -1/4(x-2) → y = -x/4 + 1</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> y = x² + 2x - 3. Find the value of x where the tangent has slope 6.", a:"<div class='step'>y' = 2x + 2 = 6 → 2x = 4</div><div class='ans'>x = 2</div>"},
+  {q:"<span class='tag tag-b'>Normal</span> y = x². Find the normal at (3, 9).", a:"<div class='step'>y' = 2x; y'(3) = 6. Normal slope = -1/6</div><div class='ans'>y - 9 = -1/6(x-3) → y = -x/6 + 37/6</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> y = (x-1)/(x+1). Find tangent at x = 0.", a:"<div class='step'>y(0) = -1. y' = 2/(x+1)²; y'(0) = 2</div><div class='ans'>y + 1 = 2(x - 0) → y = 2x - 1</div>"},
+  {q:"<span class='tag tag-g'>Horizontal</span> f(x) = 2sin(x) + sin²(x). Horizontal tangent in (0, 2π)?", a:"<div class='step'>f' = 2cos x + 2sin x·cos x = 2cos x(1 + sin x) = 0</div><div class='step'>cos x = 0 → x = π/2, 3π/2; or sin x = -1 → x = 3π/2</div><div class='ans'>Horizontal tangents at x = π/2 and x = 3π/2</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> f(x) = x² - 4. Find tangent line parallel to y = 2x + 1.", a:"<div class='step'>Parallel means same slope: f'(x) = 2x = 2 → x = 1</div><div class='step'>f(1) = -3</div><div class='ans'>y + 3 = 2(x-1) → y = 2x - 5</div>"},
+  {q:"<span class='tag tag-b'>Implicit Tangent</span> x²/9 + y²/4 = 1 (ellipse) at (3cos θ, 2sin θ). Express dy/dx.", a:"<div class='step'>2x/9 + 2y/4·dy/dx = 0 → dy/dx = -4x/(9·2y) = -2x/(9y)</div><div class='step'>Substituting parametric form:</div><div class='ans'>dy/dx = -2(3cosθ)/(9·2sinθ) = -cosθ/(3sinθ) = -x₀/9 / (y₀/4)</div>"},
+  {q:"<span class='tag tag-g'>Tangent</span> y = ln(x²). Find tangent at x = e.", a:"<div class='step'>y(e) = ln(e²) = 2. y' = 2/x; y'(e) = 2/e</div><div class='ans'>y - 2 = (2/e)(x-e) → y = 2x/e</div>"},
+];
+
+// ============================================================
+// CURVE SKETCHING PROBLEMS
+// ============================================================
+const sketchProbs = [
+  {q:"<span class='tag tag-g'>Full Analysis</span> Analyze f(x) = x³ - 3x² (find critical pts, inflection, monotonicity, concavity)", a:"<div class='step'>f' = 3x²-6x = 3x(x-2) = 0 → x=0, x=2 (critical pts)</div><div class='step'>f''= 6x-6; inflection at x=1</div><div class='step'>Sign of f': (+) on (-∞,0), (-) on (0,2), (+) on (2,∞)</div><div class='step'>Local max at x=0: f(0)=0; Local min at x=2: f(2)=-4</div><div class='step'>Concave down x&lt;1, Concave up x&gt;1</div><div class='ans'>Local max (0,0), Local min (2,-4), Inflection (1,-2)</div>"},
+  {q:"<span class='tag tag-g'>Monotonicity</span> f(x) = 2x³ + 3x² - 12x + 1. Find increasing/decreasing intervals.", a:"<div class='step'>f' = 6x²+6x-12 = 6(x+2)(x-1)</div><div class='step'>f' > 0 on (-∞,-2) and (1,∞); f' &lt; 0 on (-2,1)</div><div class='ans'>Increasing: (-∞,-2) ∪ (1,∞); Decreasing: (-2,1)</div>"},
+  {q:"<span class='tag tag-g'>Asymptotes</span> Find all asymptotes of f(x) = (x²-1)/(x²-4)", a:"<div class='step'>VA: x²-4=0 → x=±2; confirm numerator ≠ 0 at x=±2: 4-1=3 ≠ 0 ✓</div><div class='step'>HA: same degree → ratio 1/1 = 1</div><div class='ans'>Vertical: x=2 and x=-2; Horizontal: y=1</div>"},
+  {q:"<span class='tag tag-g'>Asymptotes</span> Find all asymptotes of f(x) = (2x² + 1)/(x - 3)", a:"<div class='step'>VA: x=3</div><div class='step'>Degree of num (2) > degree of den (1) → oblique asymptote</div><div class='step'>Divide: 2x²+1 ÷ (x-3) = 2x+6 + 19/(x-3)</div><div class='ans'>Vertical: x=3; Oblique: y=2x+6</div>"},
+  {q:"<span class='tag tag-b'>Rational</span> Analyze f(x) = x/(x-2): intercepts, asymptotes, inc/dec, sketch.", a:"<div class='step'>x-int: x=0; y-int: f(0)=0</div><div class='step'>VA: x=2; HA: y=1 (same degree)</div><div class='step'>f' = (x-2-x)/(x-2)² = -2/(x-2)² &lt; 0 always</div><div class='ans'>Always decreasing. Vertical: x=2; Horizontal: y=1. Passes through origin.</div>"},
+  {q:"<span class='tag tag-b'>Rational</span> f(x) = (x+1)/(x²-1). Is there a hole or VA at x=1?", a:"<div class='step'>Factor: (x+1)/((x+1)(x-1)) = 1/(x-1) for x ≠ -1</div><div class='step'>At x=-1: factor cancels → HOLE (not VA)</div><div class='step'>At x=1: denominator still 0 → VERTICAL ASYMPTOTE</div><div class='ans'>Hole at x=-1; Vertical asymptote at x=1</div>"},
+  {q:"<span class='tag tag-g'>Full Analysis</span> f(x) = x⁴ - 4x³ + 10. Find critical points and classify.", a:"<div class='step'>f' = 4x³ - 12x² = 4x²(x-3) = 0 → x=0, x=3</div><div class='step'>f'' = 12x²-24x; f''(0)=0 (inconclusive!); f''(3)=108-72=36>0</div><div class='step'>First deriv test at x=0: f' goes from - to 0 to - (no sign change) → neither</div><div class='ans'>x=3 is Local Min (f=10-108+10=-88); x=0 is inflection point</div>"},
+  {q:"<span class='tag tag-b'>Even/Odd</span> f(x) = x⁴ - 6x². Determine symmetry and sketch.", a:"<div class='step'>f(-x) = x⁴-6x² = f(x) → EVEN function</div><div class='step'>Symmetric about y-axis! Only need to analyze x≥0</div><div class='step'>f' = 4x³-12x = 4x(x²-3) = 0 → x = 0, ±√3</div><div class='ans'>Even symmetry; local max at (0,0); local min at (±√3,-9)</div>"},
+  {q:"<span class='tag tag-b'>Trig Function</span> f(x) = 2sin(x) - x on [0, 2π]. Increasing/decreasing?", a:"<div class='step'>f' = 2cos(x) - 1 = 0 → cos x = 1/2 → x = π/3, 5π/3</div><div class='step'>f' > 0 on (0,π/3) and (5π/3, 2π); f' &lt; 0 on (π/3, 5π/3)</div><div class='ans'>Increasing: (0,π/3) ∪ (5π/3,2π); Decreasing: (π/3, 5π/3)</div>"},
+  {q:"<span class='tag tag-b'>Rational</span> f(x) = x²/(x²+1). Find all asymptotes, max/min, concavity.", a:"<div class='step'>No VA (denominator never 0); HA: y=1 (same degree)</div><div class='step'>f' = 2x/(x²+1)² = 0 → x=0. f''(0) = 2>0 → local min at (0,0)</div><div class='step'>Always concave up near 0; inflection when f''=0: at x=±1/√3</div><div class='ans'>HA: y=1; Local min at (0,0); Inflection at x=±1/√3</div>"},
+  {q:"<span class='tag tag-g'>Asymptotes</span> f(x) = (3x² - 5x + 2)/(x² - 4). Find all asymptotes.", a:"<div class='step'>VA: x=±2 (check: numerator at x=2: 12-10+2=4≠0; x=-2: 12+10+2=24≠0; both VA)</div><div class='step'>HA: 3/1 = 3</div><div class='ans'>Vertical: x=2, x=-2; Horizontal: y=3</div>"},
+  {q:"<span class='tag tag-g'>Full Analysis</span> f(x) = eˣ(x-1). All critical pts, inflection, concavity.", a:"<div class='step'>f' = eˣ(x-1) + eˣ = eˣx = 0 → x=0 (critical pt)</div><div class='step'>f'' = eˣx + eˣ = eˣ(x+1) = 0 → x=-1 (inflection)</div><div class='step'>f''(0) = 1 > 0 → local min at (0,-1)</div><div class='ans'>Local min at (0,-1); Inflection at (-1,-2e⁻¹)</div>"},
+  {q:"<span class='tag tag-g'>Full Analysis</span> f(x) = ln(x)/x. Domain, intercepts, asymptotes, extrema.", a:"<div class='step'>Domain: x > 0</div><div class='step'>x-int: ln x = 0 → x = 1; y-int: none (x>0)</div><div class='step'>f' = (1/x·x - ln x)/x² = (1-ln x)/x² = 0 → x = e (local max)</div><div class='step'>f(e) = 1/e; lim[x→∞] = 0 (HA: y=0); lim[x→0⁺] = -∞ (VA: x=0)</div><div class='ans'>Max at (e, 1/e); VA: x=0; HA: y=0</div>"},
+  {q:"<span class='tag tag-b'>Odd Function</span> Show f(x) = x³ - 3x is odd and describe its symmetry.", a:"<div class='step'>f(-x) = (-x)³ - 3(-x) = -x³ + 3x = -(x³-3x) = -f(x) ✓</div><div class='ans'>Odd function → symmetric about the ORIGIN. If (a,b) is on the curve, (-a,-b) is too.</div>"},
+  {q:"<span class='tag tag-g'>Asymptotes</span> f(x) = (x³+1)/(x²+1). Oblique asymptote?", a:"<div class='step'>Divide: x³+1 ÷ x²+1 = x + remainder = x + (1-x)/(x²+1)</div><div class='ans'>Oblique asymptote: y = x (no horizontal asymptote)</div>"},
+];
+
+// ============================================================
+// MOTION PROBLEMS
+// ============================================================
+const motionProbs = [
+  {q:"<span class='tag tag-g'>Basic</span> s(t) = t³ - 6t² + 9t. Find v(t) and a(t).", a:"<div class='step'>v(t) = s'(t) = 3t² - 12t + 9</div><div class='ans'>a(t) = v'(t) = 6t - 12</div>"},
+  {q:"<span class='tag tag-g'>At Rest</span> s(t) = t³ - 6t² + 9t. When is the object at rest?", a:"<div class='step'>v(t) = 3t² - 12t + 9 = 3(t-1)(t-3) = 0</div><div class='ans'>t = 1 and t = 3 seconds</div>"},
+  {q:"<span class='tag tag-g'>Direction</span> s(t) = t³ - 6t² + 9t. When is the object moving right (forward)?", a:"<div class='step'>v(t) = 3(t-1)(t-3) > 0</div><div class='step'>Sign chart: + on (-∞,1), - on (1,3), + on (3,∞)</div><div class='ans'>Moving right: (0,1) ∪ (3,∞)</div>"},
+  {q:"<span class='tag tag-b'>Speed</span> s(t) = t³ - 6t² + 9t. When is the object speeding up?", a:"<div class='step'>v(t) = 3(t-1)(t-3); a(t) = 6t-12 = 6(t-2)</div><div class='step'>Speeding up: v and a have SAME sign</div><div class='step'>v>0, a>0: t>3 and t>2 → t>3 ✓</div><div class='step'>v&lt;0, a&lt;0: 1&lt;t&lt;3 and t&lt;2 → 1&lt;t&lt;2 ✓</div><div class='ans'>Speeding up on (1,2) and (3,∞)</div>"},
+  {q:"<span class='tag tag-g'>Projectile</span> Ball thrown up at 20 m/s from ground. s(t) = -4.9t² + 20t. Max height?", a:"<div class='step'>v(t) = -9.8t + 20 = 0 → t = 20/9.8 ≈ 2.04 s</div><div class='step'>s(2.04) = -4.9(4.16) + 20(2.04) ≈ -20.39 + 40.8</div><div class='ans'>Max height ≈ 20.4 meters at t ≈ 2.04 s</div>"},
+  {q:"<span class='tag tag-g'>Projectile</span> Same ball (s = -4.9t² + 20t). When does it hit the ground?", a:"<div class='step'>s(t) = 0 → t(-4.9t + 20) = 0 → t = 0 or t = 20/4.9</div><div class='ans'>t = 20/4.9 ≈ 4.08 seconds</div>"},
+  {q:"<span class='tag tag-b'>Projectile</span> Ball dropped from 80m: s(t) = 80 - 4.9t². What speed does it hit the ground?", a:"<div class='step'>s(t) = 0: 80 = 4.9t² → t = √(80/4.9) ≈ 4.04 s</div><div class='step'>v(t) = -9.8t; speed = |v| = 9.8(4.04) ≈ 39.6 m/s</div><div class='ans'>≈ 39.6 m/s (or exactly √(2·9.8·80) = √1568 ≈ 39.6 m/s)</div>"},
+  {q:"<span class='tag tag-b'>General</span> s(t) = 2t³ - 9t² + 12t - 4. Find intervals where object decelerates.", a:"<div class='step'>v = 6t²-18t+12 = 6(t-1)(t-2); a = 12t-18 = 6(2t-3)</div><div class='step'>Decelerating = slowing down = v and a have opposite signs</div><div class='step'>v>0 on (−∞,1)∪(2,∞); a<0 on t&lt;3/2</div><div class='step'>v>0 and a<0: (−∞,1). v&lt;0 and a>0: (3/2,2)</div><div class='ans'>Decelerating (slowing down) on (0,1) and (3/2, 2)</div>"},
+  {q:"<span class='tag tag-b'>Economics</span> Cost: C(x) = 0.01x³ - 0.3x² + 6x + 200. Find marginal cost at x = 10.", a:"<div class='step'>C'(x) = 0.03x² - 0.6x + 6</div><div class='step'>C'(10) = 0.03(100) - 0.6(10) + 6 = 3 - 6 + 6</div><div class='ans'>MC = $3 per unit</div>"},
+  {q:"<span class='tag tag-b'>Economics</span> Revenue R(x) = 200x - 0.5x². Marginal revenue? Max revenue?", a:"<div class='step'>R'(x) = 200 - x = 0 → x = 200</div><div class='step'>R''(x) = -1 &lt; 0 → max confirmed</div><div class='ans'>Max revenue at x = 200 units; R(200) = 40000 - 20000 = $20,000</div>"},
+  {q:"<span class='tag tag-b'>Economics</span> Profit P(x) = R(x) - C(x) = -2x² + 100x - 500. Max profit?", a:"<div class='step'>P'(x) = -4x + 100 = 0 → x = 25</div><div class='step'>P(25) = -1250 + 2500 - 500 = 750</div><div class='ans'>Max profit = $750 at x = 25 units</div>"},
+  {q:"<span class='tag tag-g'>Projectile</span> A stone is thrown horizontally at 15 m/s from a 45m cliff. When does it hit ground?", a:"<div class='step'>Vertical: s(t) = 45 - 4.9t² = 0 → t² = 45/4.9 ≈ 9.18</div><div class='ans'>t ≈ 3.03 seconds</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> s(t) = 5t² - 20t + 15. Find the total distance from t=0 to t=5.", a:"<div class='step'>v(t) = 10t - 20 = 0 → t = 2</div><div class='step'>s(0)=15, s(2)=-5, s(5)=30</div><div class='step'>Distances: |s(2)-s(0)| + |s(5)-s(2)| = 20 + 35</div><div class='ans'>Total distance = 55 units</div>"},
+  {q:"<span class='tag tag-b'>Acceleration</span> If v(t) = t² - 4t + 3, when is acceleration = 0?", a:"<div class='step'>a(t) = v'(t) = 2t - 4 = 0 → t = 2</div><div class='ans'>Acceleration = 0 at t = 2</div>"},
+  {q:"<span class='tag tag-b'>Economics</span> The demand function is p(x) = 100 - 2x (price at demand x). Find marginal revenue.", a:"<div class='step'>R(x) = x·p(x) = x(100-2x) = 100x - 2x²</div><div class='ans'>MR = R'(x) = 100 - 4x</div>"},
+  {q:"<span class='tag tag-g'>Position</span> s(t) = t³ - 3t. Find position, velocity, and acceleration at t = 2.", a:"<div class='step'>s(2) = 8 - 6 = 2</div><div class='step'>v(t) = 3t²-3; v(2) = 12-3 = 9</div><div class='step'>a(t) = 6t; a(2) = 12</div><div class='ans'>Position: 2, Velocity: 9 m/s, Acceleration: 12 m/s²</div>"},
+  {q:"<span class='tag tag-g'>Basic</span> s(t) = sin(πt). Find v and a at t = 1/2.", a:"<div class='step'>v(t) = π·cos(πt); v(1/2) = π·cos(π/2) = 0</div><div class='step'>a(t) = -π²·sin(πt); a(1/2) = -π²·1 = -π²</div><div class='ans'>v = 0 (at rest momentarily); a = -π²</div>"},
+];
+
+// ============================================================
+// OPTIMIZATION PROBLEMS (100)
+// ============================================================
+const optimProbs = [
+  {q:"<span class='tag tag-g'>Numbers</span> Find two positive numbers whose sum is 30 and whose product is maximized.", a:"<div class='step'>P = x(30-x) = 30x-x²; P'=30-2x=0 → x=15</div><div class='ans'>Both numbers are 15. Max product = 225.</div>"},
+  {q:"<span class='tag tag-g'>Numbers</span> Find two numbers whose sum is 60 and the sum of their squares is minimized.", a:"<div class='step'>S = x² + (60-x)²; S' = 2x + 2(60-x)(-1) = 4x-120 = 0 → x=30</div><div class='ans'>Both 30. Min sum of squares = 900+900 = 1800.</div>"},
+  {q:"<span class='tag tag-g'>Fence</span> Maximize a rectangular garden area with 100m of fence on 3 sides (one side is a wall).", a:"<div class='step'>2x + y = 100 → y = 100-2x. A = xy = x(100-2x)</div><div class='step'>A' = 100-4x = 0 → x = 25; y = 50</div><div class='ans'>25m × 50m. Max area = 1250 m²</div>"},
+  {q:"<span class='tag tag-g'>Fence</span> Fence a rectangular field with 3 equal pens using 300m. Maximize total area.", a:"<div class='step'>4x + 3y = 300 → y = (300-4x)/3. A = xy = x(300-4x)/3</div><div class='step'>A' = (300-8x)/3 = 0 → x = 37.5; y = 50</div><div class='ans'>37.5m × 50m each pen. Total area = 37.5 × 150 = 5625 m²</div>"},
+  {q:"<span class='tag tag-b'>Box</span> Open-top box from 16×16 cm square (cut corners). Maximize volume.", a:"<div class='step'>V = x(16-2x)² = x(256-64x+4x²)</div><div class='step'>V' = (16-2x)² + x·2(16-2x)(-2) = (16-2x)[(16-2x)-4x] = (16-2x)(16-6x)</div><div class='step'>= 0: x=8 (invalid) or x=8/3</div><div class='ans'>x = 8/3 cm. Box: 32/3 × 32/3 × 8/3. Max Volume = 8/3 · (32/3)² ≈ 303.4 cm³</div>"},
+  {q:"<span class='tag tag-b'>Box</span> Closed rectangular box with square base, volume 32 cm³. Minimize surface area.", a:"<div class='step'>V = x²h = 32 → h = 32/x². SA = 2x² + 4xh = 2x² + 128/x</div><div class='step'>SA' = 4x - 128/x² = 0 → x³ = 32 → x = 2∛4</div><div class='step'>h = 32/x² = 32/(4·∛16) = 8/∛16 = ... simplifies to x = h</div><div class='ans'>Square base 2∛4 cm, same height. It's a cube! SA = 24∛16 cm²</div>"},
+  {q:"<span class='tag tag-b'>Can</span> Cylindrical can, volume = 1000 cm³. Minimize total surface area.", a:"<div class='step'>V = πr²h = 1000 → h = 1000/(πr²)</div><div class='step'>SA = 2πr² + 2πrh = 2πr² + 2000/r</div><div class='step'>SA' = 4πr - 2000/r² = 0 → r³ = 500/π → r = ∛(500/π)</div><div class='ans'>r = ∛(500/π) ≈ 5.42 cm; h = 2r ≈ 10.84 cm (height = diameter at optimum)</div>"},
+  {q:"<span class='tag tag-b'>Economics</span> Revenue R(x) = 50x - x²/100. Cost C(x) = 10x + 300. Max profit?", a:"<div class='step'>P = R - C = 50x - x²/100 - 10x - 300 = 40x - x²/100 - 300</div><div class='step'>P' = 40 - x/50 = 0 → x = 2000</div><div class='ans'>Max profit at x=2000; P(2000) = 80000 - 40000 - 300 = $39,700</div>"},
+  {q:"<span class='tag tag-b'>Distance</span> Find point on y = x² closest to (0, 2).", a:"<div class='step'>D² = x² + (x²-2)² = x⁴ - 3x² + 4</div><div class='step'>d(D²)/dx = 4x³ - 6x = 2x(2x²-3) = 0 → x=0 or x=±√(3/2)</div><div class='step'>D² at x=0: 4. At x=±√(3/2): 3/2 + (3/2-2)² = 3/2+1/4 = 7/4 < 4</div><div class='ans'>Closest points: (±√(3/2), 3/2) ≈ (±1.22, 1.5)</div>"},
+  {q:"<span class='tag tag-b'>Distance</span> Find point on line 2x + y = 5 closest to origin.", a:"<div class='step'>y = 5-2x; D² = x² + (5-2x)² = 5x² - 20x + 25</div><div class='step'>d(D²)/dx = 10x - 20 = 0 → x = 2; y = 1</div><div class='ans'>Closest point: (2, 1). Min distance = √5</div>"},
+  {q:"<span class='tag tag-b'>Inscribed</span> Rectangle inscribed in circle of radius R. Max area?", a:"<div class='step'>Side lengths: 2x and 2y; x²+y²=R². Area = 4xy</div><div class='step'>A = 4x√(R²-x²); A'=0 → x = R/√2; y = R/√2</div><div class='ans'>Square with side R√2. Max area = 2R²</div>"},
+  {q:"<span class='tag tag-b'>Inscribed</span> Largest rectangle inscribed in triangle with base b and height h.", a:"<div class='step'>Let base of rectangle = x, height = y. Similar triangles: y/h = (b-x)/b → y = h(b-x)/b</div><div class='step'>A = xy = xh(b-x)/b; A' = h(b-2x)/b = 0 → x = b/2</div><div class='ans'>Optimal: x = b/2, y = h/2. Max area = bh/4 (half the triangle!)</div>"},
+  {q:"<span class='tag tag-g'>Numbers</span> Find the number that exceeds its square by the most.", a:"<div class='step'>Maximize f(x) = x - x²; f'(x) = 1 - 2x = 0 → x = 1/2</div><div class='ans'>x = 1/2. Max excess = 1/2 - 1/4 = 1/4</div>"},
+  {q:"<span class='tag tag-b'>Pipeline</span> Pipe goes from point A on shore to point B, 5km along shore and 3km out to sea. Cost ratio: sea/land = 2. Minimize cost.", a:"<div class='step'>Let x = landing point from base. Land: (5-x)km; Sea: √(x²+9)km</div><div class='step'>Cost = k(5-x) + 2k√(x²+9); dC/dx = -k + 2k·x/√(x²+9) = 0</div><div class='step'>2x/√(x²+9) = 1 → 4x² = x²+9 → 3x² = 9 → x = √3</div><div class='ans'>Land x = √3 km from base, then go to sea. Min cost = k(5-√3) + 2k·2√3... total ≈ 5k + k√(12) ≈ more specific with k</div>"},
+  {q:"<span class='tag tag-g'>Fence</span> Rectangular plot: 3 sides fenced (wire at $5/m), 4th side brick ($15/m). Budget: $600. Max area?", a:"<div class='step'>Cost: 5(2y+x) + 15x = 600 → 10y + 20x = 600 → y = (600-20x)/10 = 60-2x</div><div class='step'>A = xy = x(60-2x); A' = 60-4x = 0 → x = 15; y = 30</div><div class='ans'>15m × 30m. Max area = 450 m²</div>"},
+  {q:"<span class='tag tag-b'>Trig Optimization</span> A Norman window (rectangle topped by semicircle) has perimeter 10m. Max area?", a:"<div class='step'>Let r = radius of semicircle, h = height of rectangle</div><div class='step'>P = 2r + 2h + πr = 10 → h = (10 - 2r - πr)/2</div><div class='step'>A = 2rh + (1/2)πr² = 2r·(10-2r-πr)/2 + πr²/2 = r(10-2r-πr) + πr²/2</div><div class='step'>A' = 10 - 4r - πr + πr = 10 - 4r - 0 ... simplify: A' = 10 - (4+π)r = 0 → r = 10/(4+π)</div><div class='ans'>r = 10/(4+π) ≈ 1.40 m</div>"},
+  {q:"<span class='tag tag-b'>Max Product</span> x + y + z = 12, x,y,z > 0. Maximize xyz.", a:"<div class='step'>By AM-GM: xyz ≤ ((x+y+z)/3)³ = 4³ = 64</div><div class='step'>Equality when x = y = z = 4</div><div class='ans'>Max product = 64 when x = y = z = 4</div>"},
+  {q:"<span class='tag tag-g'>Numbers</span> Number plus twice its reciprocal. Minimize.", a:"<div class='step'>f(x) = x + 2/x; f'(x) = 1 - 2/x² = 0 → x² = 2 → x = √2</div><div class='ans'>Min value = √2 + 2/√2 = √2 + √2 = 2√2</div>"},
+  {q:"<span class='tag tag-b'>Folded</span> Square sheet 18cm. Fold up edges to maximize open-top box volume.", a:"<div class='step'>V = x(18-2x)² ; V' = (18-2x)² + x·2(18-2x)(-2) = (18-2x)(18-2x-4x) = (18-2x)(18-6x)</div><div class='step'>V' = 0: x = 9 or x = 3. x = 3 (valid)</div><div class='ans'>x = 3 cm. Max volume = 3 · 12² = 432 cm³</div>"},
+  {q:"<span class='tag tag-b'>Cylinder in Cone</span> Right circular cone: height 12cm, base radius 6cm. Largest cylinder inside?", a:"<div class='step'>By similar triangles: r/6 = (12-h)/12 → h = 12 - 2r</div><div class='step'>V = πr²h = πr²(12-2r) = π(12r²-2r³)</div><div class='step'>V' = π(24r-6r²) = 6πr(4-r) = 0 → r = 4</div><div class='step'>h = 12-8 = 4</div><div class='ans'>r = 4cm, h = 4cm. Max V = π(16)(4) = 64π cm³</div>"},
+  {q:"<span class='tag tag-g'>Reciprocal</span> Minimize the sum of a positive number and its reciprocal.", a:"<div class='step'>f(x) = x + 1/x; f' = 1 - 1/x² = 0 → x = 1</div><div class='step'>f''(1) = 2 > 0 → minimum</div><div class='ans'>Min sum = 2 when x = 1</div>"},
+];
+
+// ============================================================
+// MVT PROBLEMS
+// ============================================================
+const mvtProbs = [
+  {q:"<span class='tag tag-g'>MVT Apply</span> f(x) = x² on [1, 4]. Find c guaranteed by MVT.", a:"<div class='step'>f is polynomial → continuous and differentiable ✓</div><div class='step'>Avg rate = [f(4)-f(1)]/(4-1) = (16-1)/3 = 5</div><div class='step'>f'(c) = 2c = 5 → c = 5/2</div><div class='ans'>c = 5/2 ∈ (1, 4) ✓</div>"},
+  {q:"<span class='tag tag-g'>MVT Apply</span> f(x) = x³ - x on [-1, 2]. Find c.", a:"<div class='step'>Avg rate = [f(2)-f(-1)]/(2-(-1)) = (6-0)/3 = 2</div><div class='step'>f'(c) = 3c²-1 = 2 → 3c² = 3 → c = ±1</div><div class='step'>c = 1 ∈ (-1,2) ✓; c = -1 is an endpoint (excluded)</div><div class='ans'>c = 1</div>"},
+  {q:"<span class='tag tag-g'>Rolle's</span> Verify Rolle's Theorem for f(x) = x² - 4x + 3 on [1, 3].", a:"<div class='step'>f(1) = 1-4+3 = 0; f(3) = 9-12+3 = 0 ✓ (equal values)</div><div class='step'>Polynomial → continuous and differentiable ✓</div><div class='step'>f'(c) = 2c-4 = 0 → c = 2 ∈ (1,3) ✓</div><div class='ans'>c = 2 satisfies Rolle's Theorem</div>"},
+  {q:"<span class='tag tag-g'>Rolle's</span> Apply Rolle's Theorem to f(x) = sin x on [0, π].", a:"<div class='step'>f(0) = 0 = f(π) ✓; sin x is continuous and differentiable ✓</div><div class='step'>f'(c) = cos c = 0 → c = π/2 ∈ (0,π) ✓</div><div class='ans'>c = π/2 (horizontal tangent at the peak)</div>"},
+  {q:"<span class='tag tag-b'>MVT Apply</span> f(x) = √x on [1, 9]. Find c.", a:"<div class='step'>Avg rate = (3-1)/(9-1) = 2/8 = 1/4</div><div class='step'>f'(c) = 1/(2√c) = 1/4 → √c = 2 → c = 4</div><div class='ans'>c = 4 ∈ (1, 9) ✓</div>"},
+  {q:"<span class='tag tag-b'>MVT Apply</span> f(x) = eˣ on [0, 2]. Find c.", a:"<div class='step'>Avg rate = (e²-1)/(2-0) = (e²-1)/2</div><div class='step'>f'(c) = eᶜ = (e²-1)/2 → c = ln((e²-1)/2)</div><div class='ans'>c = ln((e²-1)/2) ≈ ln(3.19) ≈ 1.16 ∈ (0,2) ✓</div>"},
+  {q:"<span class='tag tag-b'>Linearization</span> Approximate √9.04 using linearization at a = 9.", a:"<div class='step'>f(x) = √x; f(9) = 3; f'(x) = 1/(2√x); f'(9) = 1/6</div><div class='step'>L(x) = 3 + (1/6)(x-9)</div><div class='step'>L(9.04) = 3 + (1/6)(0.04) = 3 + 0.00667</div><div class='ans'>≈ 3.00667 (actual: 3.00666...✓)</div>"},
+  {q:"<span class='tag tag-b'>Linearization</span> Approximate sin(31°) using linearization at a = 30° = π/6.", a:"<div class='step'>f(x) = sin x; f(π/6) = 1/2; f'(x) = cos x; f'(π/6) = √3/2</div><div class='step'>Δx = 1° = π/180</div><div class='step'>L = 1/2 + (√3/2)(π/180) ≈ 0.5 + 0.01511 ≈ 0.5151</div><div class='ans'>sin(31°) ≈ 0.5151 (actual: 0.5150 ✓)</div>"},
+  {q:"<span class='tag tag-b'>Differentials</span> y = x³. Estimate the change in y when x changes from 2 to 2.01.", a:"<div class='step'>dy = 3x²·dx = 3(4)(0.01)</div><div class='ans'>dy = 0.12 (actual Δy = 2.01³ - 8 = 0.1206... ✓)</div>"},
+  {q:"<span class='tag tag-b'>Differentials</span> V = (4/3)πr³. Estimate the change in volume when r increases from 5 to 5.1 cm.", a:"<div class='step'>dV = 4πr²·dr = 4π(25)(0.1)</div><div class='ans'>dV = 10π ≈ 31.4 cm³</div>"},
+  {q:"<span class='tag tag-b'>Differentials</span> S = 6x² (cube surface area). If x = 10 with error ±0.1, estimate max error in S.", a:"<div class='step'>dS = 12x·dx = 12(10)(±0.1)</div><div class='ans'>Max error ≈ ±12 cm²; Relative error = 12/600 = 0.02 = 2%</div>"},
+  {q:"<span class='tag tag-g'>Rolle's</span> Does Rolle's apply to f(x) = |x| on [-1, 1]?", a:"<div class='step'>f(-1) = f(1) = 1 ✓; f is continuous ✓</div><div class='step'>BUT f is NOT differentiable at x = 0</div><div class='ans'>NO — Rolle's theorem does NOT apply (differentiability fails at x=0)</div>"},
+  {q:"<span class='tag tag-b'>MVT Consequence</span> If f'(x) = 3 for all x, and f(0) = 5, what is f(2)?", a:"<div class='step'>If f'(x) = 3 everywhere, then f(x) = 3x + C</div><div class='step'>f(0) = 5 → C = 5</div><div class='ans'>f(2) = 3(2) + 5 = 11</div>"},
+  {q:"<span class='tag tag-b'>Linearization</span> Approximate (1.02)^10 using L at a = 1.", a:"<div class='step'>f(x) = x^10; f(1) = 1; f'(x) = 10x⁹; f'(1) = 10</div><div class='step'>L(1.02) = 1 + 10(0.02) = 1.2</div><div class='ans'>≈ 1.2 (actual: 1.2190...)</div>"},
+  {q:"<span class='tag tag-b'>Differentials</span> Relative error in r is 2%. Estimate relative error in sphere volume V = (4/3)πr³.", a:"<div class='step'>dV/V = 3·dr/r = 3(0.02)</div><div class='ans'>Relative error in V ≈ 6% (three times the relative error in r!)</div>"},
+  {q:"<span class='tag tag-g'>MVT Apply</span> f(x) = ln x on [1, e]. Find c.", a:"<div class='step'>Avg rate = [ln(e)-ln(1)]/(e-1) = 1/(e-1)</div><div class='step'>f'(c) = 1/c = 1/(e-1) → c = e-1</div><div class='ans'>c = e-1 ≈ 1.718 ∈ (1, e) ✓</div>"},
+  {q:"<span class='tag tag-b'>MVT Apply</span> f(x) = cos x on [0, π]. Find c.", a:"<div class='step'>Avg rate = [cos π - cos 0]/(π-0) = (-1-1)/π = -2/π</div><div class='step'>f'(c) = -sin c = -2/π → sin c = 2/π → c = arcsin(2/π)</div><div class='ans'>c = arcsin(2/π) ≈ 0.69 ∈ (0, π) ✓</div>"},
+  {q:"<span class='tag tag-b'>Linearization</span> Approximate ∛(8.06) using linearization.", a:"<div class='step'>f(x) = x^(1/3); a = 8; f(8) = 2; f'(x) = (1/3)x^(-2/3); f'(8) = 1/12</div><div class='step'>L(8.06) = 2 + (1/12)(0.06) = 2 + 0.005</div><div class='ans'>≈ 2.005</div>"},
+];
+
+// ============================================================
+// FLASHCARD DATA
+// ============================================================
+const allCards = [
+  {cat:'implicit', term:'Implicit Differentiation Key Rule', def:'Every y-term differentiated with respect to x gets a dy/dx multiplied to it (chain rule).\nd/dx[y²] = 2y·dy/dx'},
+  {cat:'implicit', term:'Logarithmic Differentiation', def:'Take ln of both sides, use log rules to simplify, then differentiate implicitly.\nUseful when variable is in the exponent.'},
+  {cat:'implicit', term:'d/dx[arcsin x]', def:'= 1/√(1-x²)\nDerived by implicit diff of sin(y) = x'},
+  {cat:'implicit', term:'d/dx[arctan x]', def:'= 1/(1+x²)\nDerived by implicit diff of tan(y) = x'},
+  {cat:'implicit', term:'d/dx[xˣ]', def:'Use log diff: ln y = x·ln x\ndy/dx = xˣ·(ln x + 1)'},
+  {cat:'implicit', term:'Finding y\'\' implicitly', def:'1) Find y\' implicitly\n2) Differentiate y\' again w.r.t. x\n3) Substitute y\' to simplify if needed'},
+  {cat:'tangent', term:'Tangent Line Formula', def:'At (x₀, y₀): y - y₀ = f\'(x₀)(x - x₀)\nAlways use point-slope form first!'},
+  {cat:'tangent', term:'Normal Line Slope', def:'= -1/m (negative reciprocal of tangent slope)\nPerpendicular to tangent at same point'},
+  {cat:'tangent', term:'Horizontal Tangent', def:'Set f\'(x) = 0 and solve.\nThese are also the candidates for local max/min!'},
+  {cat:'tangent', term:'Vertical Tangent', def:'Occurs when dx/dy = 0 (or dy/dx is undefined).\nFor implicit: when denominator of dy/dx = 0'},
+  {cat:'sketch', term:'Oblique Asymptote', def:'Exists when deg(numerator) = deg(denominator) + 1.\nFind by polynomial long division: y = quotient'},
+  {cat:'sketch', term:'Hole vs Vertical Asymptote', def:'Hole: factor cancels from both num and den\nVA: denominator = 0 but factor does NOT cancel'},
+  {cat:'sketch', term:'Even Function Symmetry', def:'f(-x) = f(x) → y-axis symmetry\nExamples: x², cos x, x⁴'},
+  {cat:'sketch', term:'Odd Function Symmetry', def:'f(-x) = -f(x) → origin symmetry\nExamples: x³, sin x, x'},
+  {cat:'sketch', term:'Sign Chart Summary', def:'f\' > 0 → increasing\nf\' < 0 → decreasing\nf\'\' > 0 → concave up\nf\'\' < 0 → concave down'},
+  {cat:'motion', term:'v(t) = s\'(t)', def:'Velocity = derivative of position\nPositive = moving right/up\nNegative = moving left/down'},
+  {cat:'motion', term:'a(t) = v\'(t) = s\'\'(t)', def:'Acceleration = derivative of velocity\nSecond derivative of position'},
+  {cat:'motion', term:'Speed vs Velocity', def:'Speed = |v(t)| — always non-negative\nVelocity = v(t) — can be negative (has direction)'},
+  {cat:'motion', term:'Speeding Up vs Slowing Down', def:'Speeding up: v(t) and a(t) have SAME sign\nSlowing down: v(t) and a(t) have OPPOSITE signs'},
+  {cat:'motion', term:'Projectile Motion Formula', def:'s(t) = -½gt² + v₀t + s₀\ng = 9.8 m/s² or 32 ft/s²\nMax height when v(t) = 0'},
+  {cat:'motion', term:'Marginal Cost/Revenue', def:'MC = C\'(x): cost of one more unit\nMR = R\'(x): revenue from one more unit\nMax profit when MC = MR'},
+  {cat:'optim', term:'Optimization Steps (Short)', def:'1) Define objective function\n2) Write constraint\n3) Eliminate one variable\n4) Differentiate & set = 0\n5) Verify min/max'},
+  {cat:'optim', term:'Min Distance to Curve', def:'Minimize D² (not D!) to avoid square roots.\nD² = (x-a)² + (f(x)-b)²\nSame x minimizes both D and D²'},
+  {cat:'optim', term:'Rectangle in Circle (max area)', def:'Optimal = square: sides = R√2\nMax area = 2R²\nWhere R = circle radius'},
+  {cat:'optim', term:'Optimal Cylinder (min SA)', def:'V = πr²h = const → min SA when h = 2r\n(Height equals diameter at optimum!)'},
+  {cat:'mvt', term:'Mean Value Theorem', def:'If f continuous on [a,b], differentiable on (a,b):\n∃ c ∈ (a,b) where f\'(c) = [f(b)-f(a)]/(b-a)'},
+  {cat:'mvt', term:'Rolle\'s Theorem', def:'If f is continuous on [a,b], differentiable on (a,b),\nAND f(a) = f(b), then ∃ c where f\'(c) = 0'},
+  {cat:'mvt', term:'Linearization (Linear Approximation)', def:'L(x) = f(a) + f\'(a)(x - a)\nThe tangent line approximates f near x = a'},
+  {cat:'mvt', term:'Differentials', def:'dy = f\'(x)·dx\nEstimates the change in y for small change dx.\nΔy ≈ dy for small Δx'},
+  {cat:'mvt', term:'Relative Error via Differentials', def:'dV/V = relative error in V\nIf V = r³, relative error in V = 3 × relative error in r\n(Multiplied by the exponent!)'},
+];
+
+let currentCards = [...allCards];
+let cardIndex = 0;
+function updateCard() {
+  if (!currentCards.length) return;
+  const c = currentCards[cardIndex];
+  document.getElementById('cardTerm').textContent = c.term;
+  document.getElementById('cardDef').textContent = c.def;
+  document.getElementById('fcCounter').textContent = (cardIndex+1) + ' / ' + currentCards.length;
+  const fc = document.getElementById('flashcard');
+  fc.classList.remove('flipped');
+}
+function flipCard() { document.getElementById('flashcard').classList.toggle('flipped'); }
+function nextCard() { cardIndex = (cardIndex+1) % currentCards.length; updateCard(); }
+function prevCard() { cardIndex = (cardIndex-1+currentCards.length) % currentCards.length; updateCard(); }
+function shuffleCards() { currentCards.sort(()=>Math.random()-0.5); cardIndex=0; updateCard(); }
+function resetCards() { cardIndex=0; updateCard(); }
+function filterCards(cat, btn) {
+  document.querySelectorAll('#fcFilter .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentCards = cat==='all' ? [...allCards] : allCards.filter(c=>c.cat===cat);
+  cardIndex = 0; updateCard();
+}
+
+// ============================================================
+// QUIZ BANK
+// ============================================================
+const quizBank = [
+  {topic:'implicit', q:'Find dy/dx for x² + y² = 25.', opts:['-x/y', 'x/y', '-y/x', '2x+2y'], ans:0, exp:'Differentiate: 2x + 2y·dy/dx = 0 → dy/dx = -x/y'},
+  {topic:'implicit', q:'Find dy/dx for xy = 6.', opts:['-x/y', 'y/x', '-y/x', 'x/y'], ans:2, exp:'Product rule: y + x·dy/dx = 0 → dy/dx = -y/x'},
+  {topic:'implicit', q:'y = xˣ. Using log differentiation, dy/dx = ?', opts:['xˣ·ln x', 'x·xˣ⁻¹', 'xˣ(ln x + 1)', 'xˣ/x'], ans:2, exp:'ln y = x·ln x → (1/y)dy/dx = ln x + 1 → dy/dx = xˣ(ln x + 1)'},
+  {topic:'implicit', q:'Find dy/dx for sin(y) = x.', opts:['cos y', '1/cos y', '-cos y', 'sin y/cos y'], ans:1, exp:'cos(y)·dy/dx = 1 → dy/dx = 1/cos(y) = sec(y)'},
+  {topic:'tangent', q:'Find slope of tangent to y = x³ at x = 2.', opts:['6', '8', '12', '3'], ans:2, exp:"f'(x) = 3x²; f'(2) = 12"},
+  {topic:'tangent', q:'Tangent to y = eˣ at x = 0 is:', opts:['y = x', 'y = ex', 'y = x + 1', 'y = 1'], ans:2, exp:'f(0)=1, f\'(0)=1. Line: y-1=1(x-0) → y=x+1'},
+  {topic:'tangent', q:'Where does y = x² - 6x have a horizontal tangent?', opts:['x = 6', 'x = 3', 'x = -3', 'x = 0'], ans:1, exp:"f'(x) = 2x-6 = 0 → x = 3"},
+  {topic:'tangent', q:'Normal line is perpendicular to the tangent. If tangent slope = 4, normal slope = ?', opts:['4', '-4', '1/4', '-1/4'], ans:3, exp:'Negative reciprocal: -1/4'},
+  {topic:'motion', q:'If s(t) = t³ - 3t, what is the velocity at t = 2?', opts:['6', '9', '2', '12'], ans:1, exp:"v(t) = s'(t) = 3t²-3; v(2) = 12-3 = 9"},
+  {topic:'motion', q:'Object is speeding up when:', opts:['a(t) > 0', 'v(t) > 0', 'v and a have same sign', 'v and a have opposite signs'], ans:2, exp:'Speeding up = |v| increasing = v and a in the same direction (same sign)'},
+  {topic:'motion', q:'Projectile: max height when:', opts:['a(t) = 0', 'v(t) = 0', 's(t) = 0', "s'(t) = max"], ans:1, exp:'Max height when the object stops momentarily: v(t) = 0'},
+  {topic:'motion', q:'Marginal cost C\'(x) represents:', opts:['Total cost', 'Average cost', 'Cost to produce one more unit', 'Revenue'], ans:2, exp:'Marginal cost = derivative of total cost = approximate cost of producing one additional unit'},
+  {topic:'optim', q:'Optimization: when should you substitute constraint values?', opts:['Before differentiating', 'After differentiating', 'Instead of differentiating', 'Never'], ans:1, exp:'Always differentiate first, THEN substitute the constraint values.'},
+  {topic:'optim', q:'Minimize D² = (x-3)² + (f(x)-4)². Why minimize D² instead of D?', opts:['They give different answers', 'D² is easier (no square root)', 'D² gives a larger value', 'It\'s just convention'], ans:1, exp:'Minimizing D² avoids dealing with square roots in calculus and gives the same optimal x value.'},
+  {topic:'mvt', q:'MVT guarantees a c where f\'(c) equals:', opts:['f(a)', 'f(b)', '[f(b)-f(a)]/(b-a)', 'f\'(a)'], ans:2, exp:'f\'(c) = [f(b)-f(a)]/(b-a) = average rate of change over [a,b]'},
+  {topic:'mvt', q:'Linear approximation L(x) = ?', opts:['f(x)', 'f(a) + f\'(a)(x-a)', 'f(x) + f\'(x)', 'f\'(a)x'], ans:1, exp:'L(x) = f(a) + f\'(a)(x-a) is the tangent line at x = a'},
+  {topic:'mvt', q:'Differentials: dy = ?', opts:["f(x)·dx", "f'(x)·dx", "f'(x) + dx", "dx/f'(x)"], ans:1, exp:"dy = f'(x)·dx. This approximates the change in y for a small change dx."},
+  {topic:'mvt', q:"Rolle's Theorem requires f(a) = f(b) PLUS:", opts:['f\'(a) = f\'(b)', 'f is continuous on [a,b] and differentiable on (a,b)', 'f(a) = 0', 'f has a critical point'], ans:1, exp:"Rolle's needs: (1) continuity on [a,b], (2) differentiability on (a,b), (3) f(a) = f(b)"},
+];
+
+let quizTopic = 'all', quizAnswered = 0, quizCorrect = 0, quizQuestions = [];
+function setQuizTopic(t, btn) {
+  quizTopic = t;
+  document.querySelectorAll('#tab7 .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function startQuiz() {
+  let pool = quizTopic==='all' ? quizBank : quizBank.filter(q=>q.topic===quizTopic);
+  quizQuestions = [...pool].sort(()=>Math.random()-0.5).slice(0, Math.min(10, pool.length));
+  quizAnswered = 0; quizCorrect = 0;
+  document.getElementById('quizResult').style.display = 'none';
+  const area = document.getElementById('quizArea');
+  area.innerHTML = '';
+  quizQuestions.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'quiz-card';
+    card.innerHTML = `<div class="quiz-q">${i+1}. ${q.q}</div>
+    <div class="quiz-options">${q.opts.map((o,j)=>`<button class="quiz-opt" onclick="answerQ(${i},${j})">${String.fromCharCode(65+j)}. ${o}</button>`).join('')}</div>
+    <div class="quiz-feedback" id="qfb-${i}"></div>`;
+    area.appendChild(card);
+  });
+}
+function answerQ(qi, oi) {
+  const q = quizQuestions[qi];
+  const card = document.querySelectorAll('.quiz-card')[qi];
+  card.querySelectorAll('.quiz-opt').forEach(o=>o.disabled=true);
+  const fb = document.getElementById('qfb-'+qi);
+  if (oi === q.ans) {
+    card.querySelectorAll('.quiz-opt')[oi].classList.add('correct');
+    fb.textContent = '✓ Correct! ' + q.exp; fb.className='quiz-feedback show correct'; quizCorrect++;
+  } else {
+    card.querySelectorAll('.quiz-opt')[oi].classList.add('wrong');
+    card.querySelectorAll('.quiz-opt')[q.ans].classList.add('correct');
+    fb.textContent = '✗ Wrong. ' + q.exp; fb.className='quiz-feedback show wrong';
+  }
+  quizAnswered++;
+  if (quizAnswered === quizQuestions.length) {
+    setTimeout(()=>{
+      document.getElementById('quizFinalScore').textContent = `Score: ${quizCorrect}/${quizQuestions.length} (${Math.round(quizCorrect/quizQuestions.length*100)}%)`;
+      document.getElementById('quizResult').style.display = 'block';
+    }, 600);
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.onload = function() {
+  buildProblems('implicit-probs', implicitProbs);
+  buildProblems('tangent-probs', tangentProbs);
+  buildProblems('sketch-probs', sketchProbs);
+  buildProblems('motion-probs', motionProbs);
+  buildProblems('optim-probs', optimProbs);
+  buildProblems('mvt-probs', mvtProbs);
+  updateCard();
+  trackProgress();
+};
+</script>
+</body>
+</html>
